@@ -1,5 +1,10 @@
-bcrypt==5.0.0
-dnspython==2.8.0
-email-validator==2.3.0
-idna==3.11
-passlib==1.7.4
+Why these libraries?
+Each of these serves a specific purpose for User Story #1:
+
+fastapi & uvicorn: The framework and the server that makes your API "live."
+
+sqlalchemy & psycopg2-binary: These allow your Python code to "talk" to your PostgreSQL database on Render.
+
+passlib[bcrypt]: This is what you are using to hash passwords securely so they aren't stored in plain text.
+
+email-validator & pydantic[email]: These handle the validation tasks (making sure the email is real and the name is the right length) that your professor assigned to you.
