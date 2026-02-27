@@ -49,14 +49,11 @@ class UserRegister(BaseModel):
 
 
 class JobCreate(BaseModel):
-    name: str
-    category: str
+    jobTitle: str
+    jobDescription: str
     location: str
-    salaryRange: Optional[str] = None
-    startDate: Optional[str] = None
-    description: Optional[str] = None
-
-    model_config = {"populate_by_name": True}
+    category: str
+    salaryRange: str
 
 
 # --- 3. Routes ---
