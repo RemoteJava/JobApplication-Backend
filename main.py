@@ -8,15 +8,14 @@ import re
 import os
 
 # --- 1. Database Setup ---
-DATABASE_URL = "sqlite:///./test.db"
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+# This uses the Render Environment Variable we fixed earlier
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./test.db")
 
-with engine.connect() as conn:
-    conn.execute(text("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT, email TEXT UNIQUE, password_hash TEXT)"))
-    conn.execute(text("CREATE TABLE IF NOT EXISTS jobs (id INTEGER PRIMARY KEY, name TEXT, category TEXT, location TEXT, salary_range TEXT, start_date TEXT, description TEXT)"))
-    conn.commit()
+# If using PostgreSQL, we need the +psycopg2 driver
+if DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
-app = FastAPI()
+engine = create_engine(DATABASE_URL)
 
 # CORS Middleware
 app.add_middleware(
