@@ -99,12 +99,12 @@ def create_job(job: JobCreate):
     try:
         with engine.connect() as connection:
             result = connection.execute(query, {
-                "name": job.name,
+                "name": job.jobTitle,
                 "category": job.category,
                 "location": job.location,
                 "salary_range": job.salaryRange,
                 "start_date": job.startDate,
-                "description": job.description,
+                "description": job.jobDescription
             })
             connection.commit()
             job_id = result.fetchone()[0]
