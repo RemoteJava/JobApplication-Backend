@@ -106,11 +106,12 @@ def create_job(job: JobCreate):
                 "description": job.jobDescription
             })
             connection.commit()
-            job_id = result.fetchone()[0]
-        return {"type": "success", "value": {"id": job_id, "name": job.name, "status": "created"}}
-    
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="Database error")
+            
+            # This is the safe way to get the ID regardless of the database type
+            if "postgresql" in str(engine.url):
+                job_id = result.fetchone()[0]
+            else:
+                job_id = result.lastrowid
 
 
 @app.get("/")
