@@ -8,8 +8,13 @@ import re
 import os
 
 # --- 1. Database Setup ---
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://user:password@localhost:5432/dbname")
-engine = create_engine(DATABASE_URL)
+DATABASE_URL = "sqlite:///./test.db"
+engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+
+with engine.connect() as conn:
+    conn.execute(text("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT, email TEXT UNIQUE, password_hash TEXT)"))
+    conn.execute(text("CREATE TABLE IF NOT EXISTS jobs (id INTEGER PRIMARY KEY, name TEXT, category TEXT, location TEXT, salary_range TEXT, start_date TEXT, description TEXT)"))
+    conn.commit()
 
 app = FastAPI()
 
