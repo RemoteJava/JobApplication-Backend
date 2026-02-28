@@ -116,4 +116,30 @@ def create_job(job: JobCreate):
 
 @app.get("/")
 def read_root():
-    return {"status": "Backend is Live", "developer": "Chloe Potter"}
+    # This block creates the tables in Postgres if they are missing
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS users (
+                    id SERIAL PRIMARY KEY, 
+                    name TEXT, 
+                    email TEXT UNIQUE, 
+                    password_hash TEXT
+                )
+            """))
+            conn.execute(text("""
+                CREATE TABLE IF NOT EXISTS jobs (
+                    id SERIAL PRIMARY KEY, 
+                    name TEXT, 
+                    category TEXT, 
+                    location TEXT, 
+                    salary_range TEXT, 
+                    start_date TEXT, 
+                    description TEXT
+                )
+            """))
+            conn.commit()
+        return {"status": "Database Tables Verified", "developer": "Chloe Potter"}
+    except Exception as e:
+        return {"status": "Error creating tables", "error": str(e)}
+        
