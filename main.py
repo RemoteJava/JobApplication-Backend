@@ -59,6 +59,7 @@ class JobCreate(BaseModel):
     location: str
     category: str
     salaryRange: str
+    startDate: Optional[str] = "2026-03-01"
 
 
 # --- 3. Routes ---
