@@ -5,6 +5,8 @@ from pydantic import BaseModel
 from typing import Optional
 import os
 
+app = FastAPI()
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[""],
@@ -18,7 +20,6 @@ if DATABASE_URL and DATABASE_URL.startswith("postgresql://"):
     DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
 engine = create_engine(DATABASE_URL)
-app = FastAPI()
 app.router.redirect_slashes = False
 
 class JobCreate(BaseModel):
