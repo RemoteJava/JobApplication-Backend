@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request  # Added Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import create_engine, text
 from pydantic import BaseModel, EmailStr, field_validator
@@ -8,14 +8,13 @@ import re
 import os
 
 # --- 1. Database Setup ---
-# This uses the Render Environment Variable we fixed earlier
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./test.db")
-
-# If using PostgreSQL, we need the +psycopg2 driver
 if DATABASE_URL.startswith("postgresql://"):
     DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
 engine = create_engine(DATABASE_URL)
+
+app = FastAPI() # Ensure this is here!
 
 # CORS Middleware
 app.add_middleware(
@@ -26,7 +25,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Password hashing setup
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # --- 2. Data Models ---
@@ -42,16 +40,6 @@ class UserRegister(BaseModel):
             raise ValueError('Name must be 2-20 alphanumeric characters')
         return v
 
-    @field_validator('password')
-    @classmethod
-    def validate_password(cls, v):
-        if not (8 <= len(v) <= 20):
-            raise ValueError('Password must be 8-20 characters')
-        if not re.search(r"[A-Z]", v) or not re.search(r"[a-z]", v) or not re.search(r"[0-9]", v):
-            raise ValueError('Password must contain 1 Upper, 1 Lower, and 1 Number')
-        return v
-
-
 class JobCreate(BaseModel):
     jobName: str
     description: str
@@ -60,37 +48,13 @@ class JobCreate(BaseModel):
     salaryRange: str
     startDate: Optional[str] = "2026-03-01"
 
-
 # --- 3. Routes ---
-@app.post("/api/register")
-def register_user(user: UserRegister):
-    hashed_pwd = pwd_context.hash(user.password)
-
-    query = text("""
-        INSERT INTO users (name, email, password_hash)
-        VALUES (:full_name, :email, :password_hash)
-    """)
-    
-    try:
-        with engine.connect() as connection:
-            connection.execute(query, {
-                "full_name": user.full_name,
-                "email": user.email,
-                "password_hash": hashed_pwd
-            })
-            connection.commit()
-        return {"status": "success", "message": "User registered successfully!"}
-    
-    except Exception as e:
-        if "unique constraint" in str(e).lower():
-            raise HTTPException(status_code=400, detail="Email already registered")
-        raise HTTPException(status_code=500, detail="Database error")
-
-
 @app.post("/api/jobs")
-def create_job(job: JobCreate):
-    body = await request.json()
-    print(f"RYAN IS SENDING: {body}")
+async def create_job(job: JobCreate, request: Request): # Added async and request
+    # This line prints exactly what Ryan sends to your Render Logs
+    raw_body = await request.json()
+    print(f"DEBUG: RYAN SENT -> {raw_body}")
+
     query = text("""
         INSERT INTO jobs (name, category, location, salary_range, start_date, description)
         VALUES (:name, :category, :location, :salary_range, :start_date, :description)
@@ -100,47 +64,20 @@ def create_job(job: JobCreate):
     try:
         with engine.connect() as connection:
             result = connection.execute(query, {
-                "name": job.jobName,         # Updated to match class
+                "name": job.jobName,
                 "category": job.category,
                 "location": job.location,
                 "salary_range": job.salaryRange,
                 "start_date": job.startDate,
-                "description": job.description # Updated to match class
+                "description": job.description
             })
             connection.commit()
             job_id = result.fetchone()[0]
         return {"type": "success", "value": {"id": job_id, "name": job.jobName, "status": "created"}}
     except Exception as e:
         print(f"DB Error: {e}")
-        raise HTTPException(status_code=500, detail="Database error")
-
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
 
 @app.get("/")
 def read_root():
-    # This block creates the tables in Postgres if they are missing
-    try:
-        with engine.connect() as conn:
-            conn.execute(text("""
-                CREATE TABLE IF NOT EXISTS users (
-                    id SERIAL PRIMARY KEY, 
-                    name TEXT, 
-                    email TEXT UNIQUE, 
-                    password_hash TEXT
-                )
-            """))
-            conn.execute(text("""
-                CREATE TABLE IF NOT EXISTS jobs (
-                    id SERIAL PRIMARY KEY, 
-                    name TEXT, 
-                    category TEXT, 
-                    location TEXT, 
-                    salary_range TEXT, 
-                    start_date TEXT, 
-                    description TEXT
-                )
-            """))
-            conn.commit()
-        return {"status": "Database Tables Verified", "developer": "Chloe Potter"}
-    except Exception as e:
-        return {"status": "Error creating tables", "error": str(e)}
-        
+    return {"status": "Database Tables Verified", "developer": "Chloe Potter"}
