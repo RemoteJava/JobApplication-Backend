@@ -53,8 +53,8 @@ class UserRegister(BaseModel):
 
 
 class JobCreate(BaseModel):
-    jobTitle: str
-    jobDescription: str
+    jobName: str
+    description: str
     location: str
     category: str
     salaryRange: str
@@ -98,20 +98,19 @@ def create_job(job: JobCreate):
     try:
         with engine.connect() as connection:
             result = connection.execute(query, {
-                "name": job.jobTitle,
+                "name": job.jobName,         # Updated to match class
                 "category": job.category,
                 "location": job.location,
                 "salary_range": job.salaryRange,
                 "start_date": job.startDate,
-                "description": job.jobDescription
+                "description": job.description # Updated to match class
             })
             connection.commit()
-            
-            # This is the safe way to get the ID regardless of the database type
-            if "postgresql" in str(engine.url):
-                job_id = result.fetchone()[0]
-            else:
-                job_id = result.lastrowid
+            job_id = result.fetchone()[0]
+        return {"type": "success", "value": {"id": job_id, "name": job.jobName, "status": "created"}}
+    except Exception as e:
+        print(f"DB Error: {e}")
+        raise HTTPException(status_code=500, detail="Database error")
 
 
 @app.get("/")
