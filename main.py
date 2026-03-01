@@ -42,8 +42,7 @@ class UserRegister(BaseModel):
 
 class JobCreate(BaseModel):
     # We provide default None to optional fields so they don't trigger a 422
-    jobName: Optional[str] = None
-    job_name: Optional[str] = None
+    name: Optional[str] = None
     description: str
     location: str
     category: str
@@ -53,7 +52,7 @@ class JobCreate(BaseModel):
 @app.post("/api/jobs")
 async def create_job(job: JobCreate, request: Request):
     # This will now work because 'jobName' or 'job_name' can be used
-    final_name = job.jobName or job.job_name or "Untitled Job"
+    final_name = job.name or "Untitled Job"
     
     query = text("""
         INSERT INTO jobs (name, category, location, salary_range, start_date, description)
