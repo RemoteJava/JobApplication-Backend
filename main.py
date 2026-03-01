@@ -14,11 +14,11 @@ app = FastAPI()
 app.router.redirect_slashes = False
 
 app.add_middleware(
-CORSMiddleware,
-allow_origins=[""],
-allow_credentials=True,
-allow_methods=[""],
-allow_headers=["*"],
+    CORSMiddleware,
+    allow_origins=[""],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=[""],
 )
 
 class JobCreate(BaseModel):
@@ -29,7 +29,7 @@ class JobCreate(BaseModel):
     salaryRange: Optional[str] = ""
     startDate: Optional[str] = ""
 
-@app.post("/api/jobs", include_in_schema=True)
+@app.post("/api/jobs")
 async def create_job(job: JobCreate):
     query = text("""
         INSERT INTO jobs (name, category, location, salary_range, start_date, description)
