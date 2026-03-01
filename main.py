@@ -5,7 +5,6 @@ from pydantic import BaseModel
 from typing import Optional
 import os
 
---- Database Setup ---
 DATABASE_URL = os.getenv("DATABASE_URL")
 if DATABASE_URL and DATABASE_URL.startswith("postgresql://"):
 DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
@@ -21,7 +20,6 @@ allow_methods=[""],
 allow_headers=["*"],
 )
 
---- Data Model ---
 class JobCreate(BaseModel):
 name: Optional[str] = None
 description: str
@@ -30,7 +28,6 @@ category: str
 salaryRange: str
 startDate: Optional[str] = None
 
---- Endpoints ---
 @app.post("/api/jobs")
 async def create_job(job: JobCreate):
 query = text("""
