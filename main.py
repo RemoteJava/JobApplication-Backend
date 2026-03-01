@@ -41,20 +41,20 @@ class UserRegister(BaseModel):
         return v
 
 class JobCreate(BaseModel):
-    jobName: str
+    # We provide default None to optional fields so they don't trigger a 422
+    jobName: Optional[str] = None
+    job_name: Optional[str] = None
     description: str
     location: str
     category: str
     salaryRange: str
     startDate: Optional[str] = "2026-03-01"
 
-# --- 3. Routes ---
 @app.post("/api/jobs")
-async def create_job(job: JobCreate, request: Request): # Added async and request
-    # This line prints exactly what Ryan sends to your Render Logs
-    raw_body = await request.json()
-    print(f"DEBUG: RYAN SENT -> {raw_body}")
-
+async def create_job(job: JobCreate, request: Request):
+    # This will now work because 'jobName' or 'job_name' can be used
+    final_name = job.jobName or job.job_name or "Untitled Job"
+    
     query = text("""
         INSERT INTO jobs (name, category, location, salary_range, start_date, description)
         VALUES (:name, :category, :location, :salary_range, :start_date, :description)
@@ -64,7 +64,7 @@ async def create_job(job: JobCreate, request: Request): # Added async and reques
     try:
         with engine.connect() as connection:
             result = connection.execute(query, {
-                "name": job.jobName,
+                "name": final_name,
                 "category": job.category,
                 "location": job.location,
                 "salary_range": job.salaryRange,
@@ -73,10 +73,10 @@ async def create_job(job: JobCreate, request: Request): # Added async and reques
             })
             connection.commit()
             job_id = result.fetchone()[0]
-        return {"type": "success", "value": {"id": job_id, "name": job.jobName, "status": "created"}}
+        return {"type": "success", "value": {"id": job_id, "name": final_name, "status": "created"}}
     except Exception as e:
-        print(f"DB Error: {e}")
-        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+        print(f"DATABASE ERROR: {e}")
+        raise HTTPException(status_code=500, detail="Database Error")
 
 @app.get("/")
 def read_root():
