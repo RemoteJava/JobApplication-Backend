@@ -28,7 +28,7 @@ class JobCreate(BaseModel):
     salaryRange: Optional[str] = ""
     startDate: Optional[str] = ""
 
-@app.post("/api/jobs")
+@app.post("/api/jobs/")
 async def create_job(job: JobCreate):
     query = text("""
         INSERT INTO jobs (name, category, location, salary_range, start_date, description)
