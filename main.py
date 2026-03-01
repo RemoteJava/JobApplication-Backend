@@ -74,7 +74,7 @@ async def create_job(job: JobCreate, request: Request):
             job_id = result.fetchone()[0]
         return {"type": "success", "value": {"id": job_id, "name": final_name, "status": "created"}}
     except Exception as e:
-        print(f"DATABASE ERROR: str(e)")
+        print(f"!!! RENDER DATABASE ERROR: {str(e)}")
         raise HTTPException(status_code=500, detail="Database Error")
 
 @app.get("/")
