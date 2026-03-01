@@ -5,14 +5,6 @@ from pydantic import BaseModel
 from typing import Optional
 import os
 
-DATABASE_URL = os.getenv("DATABASE_URL")
-if DATABASE_URL and DATABASE_URL.startswith("postgresql://"):
-    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
-
-engine = create_engine(DATABASE_URL)
-app = FastAPI()
-app.router.redirect_slashes = False
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[""],
@@ -20,6 +12,14 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=[""],
 )
+
+DATABASE_URL = os.getenv("DATABASE_URL")
+if DATABASE_URL and DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
+
+engine = create_engine(DATABASE_URL)
+app = FastAPI()
+app.router.redirect_slashes = False
 
 class JobCreate(BaseModel):
     name: Optional[str] = None
@@ -29,9 +29,6 @@ class JobCreate(BaseModel):
     salaryRange: Optional[str] = ""
     startDate: Optional[str] = ""
 
-@app.options("/api/jobs")
-async def options_jobs():
-    return {}
 @app.post("/api/jobs")
 async def create_job(job: JobCreate):
     query = text("""
