@@ -11,6 +11,7 @@ if DATABASE_URL and DATABASE_URL.startswith("postgresql://"):
 
 engine = create_engine(DATABASE_URL)
 app = FastAPI()
+app.router.redirect_slashes = False
 
 app.add_middleware(
 CORSMiddleware,
@@ -28,7 +29,7 @@ class JobCreate(BaseModel):
     salaryRange: Optional[str] = ""
     startDate: Optional[str] = ""
 
-@app.post("/api/jobs/")
+@app.post("/api/jobs", include_in_schema=True)
 async def create_job(job: JobCreate):
     query = text("""
         INSERT INTO jobs (name, category, location, salary_range, start_date, description)
