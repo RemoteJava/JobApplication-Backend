@@ -21,12 +21,12 @@ allow_headers=["*"],
 )
 
 class JobCreate(BaseModel):
-name: Optional[str] = None
-description: str
-location: str
-category: str
-salaryRange: str
-startDate: Optional[str] = None
+    name: Optional[str] = None
+    description: str
+    location: str
+    category: str
+    salaryRange: str
+    startDate: Optional[str] = None
 
 @app.post("/api/jobs")
 async def create_job(job: JobCreate):
