@@ -52,21 +52,21 @@ async def create_job(job: JobCreate):
 
 @app.get("/")
 def read_root():
-create_table_query = text("""
-CREATE TABLE IF NOT EXISTS jobs (
-id SERIAL PRIMARY KEY,
-name TEXT,
-category TEXT,
-location TEXT,
-salary_range TEXT,
-start_date TEXT,
-description TEXT
-);
-""")
-try:
-with engine.connect() as connection:
-connection.execute(create_table_query)
-connection.commit()
-return {"status": "Database Tables Verified & Created", "developer": "Chloe Potter"}
-except Exception as e:
-return {"status": "Error", "message": str(e)}
+    create_table_query = text("""
+        CREATE TABLE IF NOT EXISTS jobs (
+            id SERIAL PRIMARY KEY,
+            name TEXT,
+            category TEXT,
+            location TEXT,
+            salary_range TEXT,
+            start_date TEXT,
+            description TEXT
+        );
+    """)
+    try:
+        with engine.connect() as connection:
+            connection.execute(create_table_query)
+            connection.commit()
+            return {"status": "Database Tables Verified & Created", "developer": "Chloe Potter"}
+        except Exception as e:
+            return {"status": "Error", "message": str(e)}
