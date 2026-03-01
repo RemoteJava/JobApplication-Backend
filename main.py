@@ -68,5 +68,5 @@ def read_root():
             connection.execute(create_table_query)
             connection.commit()
             return {"status": "Database Tables Verified & Created", "developer": "Chloe Potter"}
-        except Exception as e:
-            return {"status": "Error", "message": str(e)}
+    except Exception as e:
+        return {"status": "Error", "message": str(e)}
