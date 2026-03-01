@@ -30,25 +30,25 @@ class JobCreate(BaseModel):
 
 @app.post("/api/jobs")
 async def create_job(job: JobCreate):
-query = text("""
-INSERT INTO jobs (name, category, location, salary_range, start_date, description)
-VALUES (:name, :category, :location, :salary_range, :start_date, :description)
-""")
-try:
-with engine.connect() as connection:
-connection.execute(query, {
-"name": job.name or "Untitled Job",
-"category": job.category,
-"location": job.location,
-"salary_range": job.salaryRange,
-"start_date": job.startDate,
-"description": job.description
-})
-connection.commit()
-return {"status": "success"}
-except Exception as e:
-print(f"!!! RENDER DATABASE ERROR: {str(e)}")
-raise HTTPException(status_code=500, detail=str(e))
+    query = text("""
+        INSERT INTO jobs (name, category, location, salary_range, start_date, description)
+        VALUES (:name, :category, :location, :salary_range, :start_date, :description)
+    """)
+    try:
+        with engine.connect() as connection:
+            connection.execute(query, {
+                "name": job.name or "Untitled Job",
+                "category": job.category,
+                "location": job.location,
+                "salary_range": job.salaryRange,
+                "start_date": job.startDate,
+                "description": job.description
+            })
+        connection.commit()
+        return {"status": "success"}
+    except Exception as e:
+        print(f"!!! RENDER DATABASE ERROR: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/")
 def read_root():
