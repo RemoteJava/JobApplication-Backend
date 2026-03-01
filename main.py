@@ -89,6 +89,8 @@ def register_user(user: UserRegister):
 
 @app.post("/api/jobs")
 def create_job(job: JobCreate):
+    body = await request.json()
+    print(f"RYAN IS SENDING: {body}")
     query = text("""
         INSERT INTO jobs (name, category, location, salary_range, start_date, description)
         VALUES (:name, :category, :location, :salary_range, :start_date, :description)
