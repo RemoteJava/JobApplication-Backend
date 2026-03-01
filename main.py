@@ -29,6 +29,9 @@ class JobCreate(BaseModel):
     salaryRange: Optional[str] = ""
     startDate: Optional[str] = ""
 
+@app.options("/api/jobs")
+async def options_jobs():
+return {}
 @app.post("/api/jobs")
 async def create_job(job: JobCreate):
     query = text("""
