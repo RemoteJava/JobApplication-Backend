@@ -31,7 +31,7 @@ class JobCreate(BaseModel):
 
 @app.options("/api/jobs")
 async def options_jobs():
-return {}
+    return {}
 @app.post("/api/jobs")
 async def create_job(job: JobCreate):
     query = text("""
