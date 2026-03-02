@@ -6,6 +6,7 @@ from typing import Optional
 import os
 
 app = FastAPI()
+app.state.cors_origins = ["*"]
 
 app.add_middleware(
     CORSMiddleware,
