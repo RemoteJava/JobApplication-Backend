@@ -35,7 +35,7 @@ class JobCreate(BaseModel):
 
 @app.api_route("/api/jobs", methods=["OPTIONS"])
 async def handle_options():
-return {"status": "ok"}
+    return {"status": "ok"}
 
 @app.post("/api/jobs")
 async def create_job(job: JobCreate):
