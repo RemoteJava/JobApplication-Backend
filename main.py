@@ -82,3 +82,41 @@ def read_root():
             return {"status": "Database Tables Verified & Created", "developer": "Chloe Potter"}
     except Exception as e:
         return {"status": "Error", "message": str(e)}
+
+class UserCreate(BaseModel):
+    name: str
+    userType: str
+    email: str
+    password: str
+
+@app.post("/api/register")
+async def register_user(user: UserCreate):
+    query = text("""
+        INSERT INTO users (name, user_type, email, password)
+        VALUES (:name, :user_type, :email, :password)
+    """)
+    try:
+        with engine.connect() as connection:
+            connection.execute(query, {
+                "name": user.name,
+                "user_type": user.userType,
+                "email": user.email,
+                "password": user.password
+            })
+            connection.commit()
+        return {"status": "success", "message": "User registered successfully"}
+    except Exception as e:
+        print(f"!!! DATABASE ERROR: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+        create_users_table = text("""
+        CREATE TABLE IF NOT EXISTS users (
+            id SERIAL PRIMARY KEY,
+            name TEXT,
+            user_type TEXT,
+            email TEXT UNIQUE,
+            password TEXT
+        );
+    """)
+    with engine.connect() as connection:
+        connection.execute(create_users_table)
+        connection.commit()
