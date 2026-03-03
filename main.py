@@ -117,6 +117,35 @@ async def register_user(user: UserCreate):
             password TEXT
         );
     """)
+
+@app.on_event("startup")
+def startup_event():
+    # This creates BOTH tables as soon as Render starts the app
+    create_tables_query = text("""
+        CREATE TABLE IF NOT EXISTS jobs (
+            id SERIAL PRIMARY KEY,
+            name TEXT,
+            category TEXT,
+            location TEXT,
+            salary_range TEXT,
+            start_date TEXT,
+            description TEXT
+        );
+        CREATE TABLE IF NOT EXISTS users (
+            id SERIAL PRIMARY KEY,
+            name TEXT,
+            user_type TEXT,
+            email TEXT UNIQUE,
+            password TEXT
+        );
+    """)
+    try:
+        with engine.connect() as connection:
+            connection.execute(create_tables_query)
+            connection.commit()
+            print("Successfully created/verified database tables.")
+    except Exception as e:
+        print(f"Startup Table Error: {str(e)}")
     with engine.connect() as connection:
         connection.execute(create_users_table)
         connection.commit()
