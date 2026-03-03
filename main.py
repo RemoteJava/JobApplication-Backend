@@ -90,16 +90,8 @@ async def register_user(user: UserCreate):
         return {"status": "success", "message": "User registered successfully"}
     except Exception as e:
         print(f"!!! DATABASE ERROR: {str(e)}")
+        # If email is already taken, SQLAlchemy will throw an error here
         raise HTTPException(status_code=500, detail=str(e))
-        create_users_table = text("""
-        CREATE TABLE IF NOT EXISTS users (
-            id SERIAL PRIMARY KEY,
-            name TEXT,
-            user_type TEXT,
-            email TEXT UNIQUE,
-            password TEXT
-        );
-    """)
 
 @app.on_event("startup")
 def startup_event():
@@ -129,6 +121,3 @@ def startup_event():
             print("Successfully created/verified database tables.")
     except Exception as e:
         print(f"Startup Table Error: {str(e)}")
-    with engine.connect() as connection:
-        connection.execute(create_users_table)
-        connection.commit()
