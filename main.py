@@ -4,6 +4,8 @@ from sqlalchemy import create_engine, text
 from pydantic import BaseModel
 from typing import Optional
 import os
+from pydantic import BaseModel, EmailStr, Field
+from typing import Literal
 
 app = FastAPI()
 app.state.cors_origins = ["*"]
@@ -67,10 +69,10 @@ def read_root():
     return {"message": "Backend is running and tables are verified!"}
 
 class UserCreate(BaseModel):
-    name: str
-    userType: str
-    email: str
-    password: str
+    name: str = Field(..., min_length=2)
+    userType: Literal['Employer', 'Job Seeker']
+    email: EmailStr
+    password: str = Field(..., min_length=8)
 
 @app.post("/api/register")
 async def register_user(user: UserCreate):
