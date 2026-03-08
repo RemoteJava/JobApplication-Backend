@@ -31,11 +31,11 @@ engine = create_engine(DATABASE_URL)
 app.router.redirect_slashes = False
 
 class JobCreate(BaseModel):
-    name: Optional[str] = None
-    description: Optional[str] = ""
-    location: Optional[str] = ""
-    category: Optional[str] = ""
-    salaryRange: Optional[str] = ""
+    name: Optional[str] = Field(..., min_length=5)
+    description: Optional[str] = Field(..., min_length=10)
+    location: Optional[str] = Field(..., min_length=3)
+    category: Optional[str] = Field(..., min_length=2)
+    salaryRange: Optional[str] = Field(..., min_length=5)
     startDate: Optional[str] = ""
 
 @app.api_route("/api/jobs", methods=["OPTIONS"])
