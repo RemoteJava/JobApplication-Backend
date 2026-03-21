@@ -1,79 +1,97 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import create_engine, text
-from pydantic import BaseModel
-from typing import Optional
+from pydantic import BaseModel, EmailStr
+from typing import List, Optional
 import os
-from pydantic import BaseModel, EmailStr, Field
-from typing import Literal
+from contextlib import asynccontextmanager
 
-app = FastAPI()
-app.state.cors_origins = ["*"]
+# --- PYDANTIC MODELS ---
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://localhost:5173",
-        "http://127.0.0.1:3000",
-        "https://chloe-app3-backend.onrender.com"
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# For User Story #8
+class Profile(BaseModel):
+    name: str
+    email: EmailStr
+    phone: str
+    address: str
+    skills: str
+
+# For User Story #6 (Response Model)
+class JobResponse(BaseModel):
+    id: int
+    name: str  # Matches 'name' column in your DB
+    category: str
+    location: str
+    salary_range: str
+    employer_email: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+class JobCreate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = ""
+    location: Optional[str] = ""
+    category: Optional[str] = ""
+    salaryRange: Optional[str] = ""
+    startDate: Optional[str] = ""
+    employer_email: Optional[str] = None
+
+class UserCreate(BaseModel):
+    name: str
+    userType: str
+    email: str
+    password: str
+
+# --- DATABASE SETUP ---
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 if DATABASE_URL and DATABASE_URL.startswith("postgresql://"):
     DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
 engine = create_engine(DATABASE_URL)
-app.router.redirect_slashes = False
 
-class JobCreate(BaseModel):
-    name: Optional[str] = Field(..., min_length=5)
-    description: Optional[str] = Field(..., min_length=10)
-    location: Optional[str] = Field(..., min_length=3)
-    category: Optional[str] = Field(..., min_length=2)
-    salaryRange: Optional[str] = Field(..., min_length=5)
-    startDate: Optional[str] = ""
-
-@app.api_route("/api/jobs", methods=["OPTIONS"])
-async def handle_options():
-    return {"status": "ok"}
-
-@app.post("/api/jobs")
-async def create_job(job: JobCreate):
-    query = text("""
-        INSERT INTO jobs (name, category, location, salary_range, start_date, description)
-        VALUES (:name, :category, :location, :salary_range, :start_date, :description)
-    """)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    print("Initializing database for Iteration 2...")
     try:
         with engine.connect() as connection:
-            connection.execute(query, {
-                "name": job.name or "Untitled Job",
-                "category": job.category,
-                "location": job.location,
-                "salary_range": job.salaryRange,
-                "start_date": job.startDate,
-                "description": job.description
-            })
-        connection.commit()
-        return {"status": "success"}
+            # Update jobs table to include employer_email
+            connection.execute(text("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS employer_email VARCHAR(255);"))
+            # Create profiles table
+            connection.execute(text("""
+                CREATE TABLE IF NOT EXISTS profiles (
+                    id SERIAL PRIMARY KEY,
+                    name VARCHAR(255) NOT NULL,
+                    address TEXT,
+                    email VARCHAR(255) UNIQUE NOT NULL,
+                    phone VARCHAR(20),
+                    skills TEXT
+                );
+            """))
+            connection.commit()
+        print("Database tables and columns are verified.")
     except Exception as e:
-        print(f"!!! RENDER DATABASE ERROR: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"Lifespan Database Error: {e}")
+    yield
+
+app = FastAPI(lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], # Simplified for development/demo
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# --- ROUTES ---
 
 @app.get("/")
 def read_root():
-    return {"message": "Backend is running and tables are verified!"}
+    return {"message": "Backend is running and Iteration 2 endpoints are live!"}
 
-class UserCreate(BaseModel):
-    name: str = Field(..., min_length=2)
-    userType: Literal['Employer', 'Job Seeker']
-    email: EmailStr
-    password: str = Field(..., min_length=8)
-
+# User Story #1: Registration
 @app.post("/api/register")
 async def register_user(user: UserCreate):
     query = text("""
@@ -89,37 +107,62 @@ async def register_user(user: UserCreate):
                 "password": user.password
             })
             connection.commit()
-        return {"status": "success", "message": "User registered successfully"}
+        return {"type": "success", "value": {"name": user.name, "email": user.email}}
     except Exception as e:
-        print(f"!!! DATABASE ERROR: {str(e)}")
-        # If email is already taken, SQLAlchemy will throw an error here
-        raise HTTPException(status_code=500, detail=str(e))
+        return {"type": "failure", "msg": "User already registered or DB error", "value": {"email": user.email}}
 
-@app.on_event("startup")
-def startup_event():
-    # This creates BOTH tables as soon as Render starts the app
-    create_tables_query = text("""
-        CREATE TABLE IF NOT EXISTS jobs (
-            id SERIAL PRIMARY KEY,
-            name TEXT,
-            category TEXT,
-            location TEXT,
-            salary_range TEXT,
-            start_date TEXT,
-            description TEXT
-        );
-        CREATE TABLE IF NOT EXISTS users (
-            id SERIAL PRIMARY KEY,
-            name TEXT,
-            user_type TEXT,
-            email TEXT UNIQUE,
-            password TEXT
-        );
+# User Story #5: Create Job
+@app.post("/api/jobs")
+async def create_job(job: JobCreate):
+    query = text("""
+        INSERT INTO jobs (name, category, location, salary_range, start_date, description, employer_email)
+        VALUES (:name, :category, :location, :salary_range, :start_date, :description, :employer_email)
     """)
     try:
         with engine.connect() as connection:
-            connection.execute(create_tables_query)
+            connection.execute(query, {
+                "name": job.name or "Untitled Job",
+                "category": job.category,
+                "location": job.location,
+                "salary_range": job.salaryRange,
+                "start_date": job.startDate,
+                "description": job.description,
+                "employer_email": job.employer_email
+            })
             connection.commit()
-            print("Successfully created/verified database tables.")
+        return {"type": "success", "value": {"title": job.name}}
     except Exception as e:
-        print(f"Startup Table Error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+# User Story #6: Get Employer Jobs
+@app.get("/api/jobs/employer", response_model=List[JobResponse])
+async def get_employer_jobs(email: str):
+    query = text("SELECT * FROM jobs WHERE employer_email = :email")
+    try:
+        with engine.connect() as connection:
+            result = connection.execute(query, {"email": email})
+            jobs = result.mappings().all()
+        return jobs
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# User Story #8: Create Profile
+@app.post("/api/profiles")
+async def create_profile(profile: Profile):
+    query = text("""
+        INSERT INTO profiles (name, email, phone, address, skills) 
+        VALUES (:name, :email, :phone, :address, :skills)
+    """)
+    try:
+        with engine.connect() as connection:
+            connection.execute(query, {
+                "name": profile.name,
+                "email": profile.email,
+                "phone": profile.phone,
+                "address": profile.address,
+                "skills": profile.skills
+            })
+            connection.commit()
+        return {"type": "success", "value": {"name": profile.name, "email": profile.email}}
+    except Exception as e:
+        return {"type": "failure", "msg": "Profile already exists", "value": {"email": pr
