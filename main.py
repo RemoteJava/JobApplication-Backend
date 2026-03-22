@@ -165,4 +165,9 @@ async def create_profile(profile: Profile):
             connection.commit()
         return {"type": "success", "value": {"name": profile.name, "email": profile.email}}
     except Exception as e:
-        return {"type": "failure", "msg": "Profile already exists", "value": {"email": pr
+        # This completes the failure response JSON for Story #8
+        return {
+            "type": "failure", 
+            "msg": "Profile already exists", 
+            "value": {"email": profile.email}
+        }
