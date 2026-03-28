@@ -56,9 +56,21 @@ async def lifespan(app: FastAPI):
     print("Initializing database for Iteration 2...")
     try:
         with engine.connect() as connection:
-            # Update jobs table to include employer_email
-            connection.execute(text("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS employer_email VARCHAR(255);"))
-            # Create profiles table
+            # CREATE the jobs table if it's missing entirely
+            connection.execute(text("""
+                CREATE TABLE IF NOT EXISTS jobs (
+                    id SERIAL PRIMARY KEY,
+                    name VARCHAR(255),
+                    category VARCHAR(255),
+                    location VARCHAR(255),
+                    salary_range VARCHAR(255),
+                    start_date VARCHAR(255),
+                    description TEXT,
+                    employer_email VARCHAR(255)
+                );
+            """))
+            
+            # CREATE the profiles table (You already have this, keep it!)
             connection.execute(text("""
                 CREATE TABLE IF NOT EXISTS profiles (
                     id SERIAL PRIMARY KEY,
