@@ -147,7 +147,7 @@ async def create_job(job: JobCreate):
         raise HTTPException(status_code=500, detail=str(e))
 
 # User Story #6: Get Employer Jobs
-@app.get("/api/jobs/employer", response_model=List[JobResponse])
+@app.get("/api/employer/jobs", response_model=List[JobResponse])
 async def get_employer_jobs(email: str):
     query = text("SELECT * FROM jobs WHERE employer_email = :email")
     try:
