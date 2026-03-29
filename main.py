@@ -48,6 +48,16 @@ class UserCreate(BaseModel):
     email: str
     password: str
 
+class ApplicationCreate(BaseModel):
+    job_id: int
+    user_email: EmailStr
+
+class ApplicationResponse(BaseModel):
+    id: int
+    job_id: int
+    user_email: str
+    applied_at: str # You can use datetime, but str is easier for the report
+
 # --- DATABASE SETUP ---
 
 DATABASE_URL = os.getenv("DATABASE_URL")
