@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import create_engine, text
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from typing import List, Optional
 import os
 from contextlib import asynccontextmanager
@@ -22,13 +22,15 @@ class JobResponse(BaseModel):
     name: str
     category: str
     location: str
-    salaryRange: str  # Changed from salary_range to match JobCreate
-    startDate: str    # Added this so it shows up in the list
-    description: str  # Added this so Ryan can show the details
+    # Use Field(validation_alias=...) to map the DB underscore to the CamelCase frontend
+    salaryRange: str = Field(validation_alias="salary_range") 
+    startDate: str = Field(validation_alias="start_date")
+    description: str
     employer_email: Optional[str] = None
 
     class Config:
         from_attributes = True
+        populate_by_name = True
 
 class JobCreate(BaseModel):
     name: Optional[str] = None
