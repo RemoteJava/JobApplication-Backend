@@ -210,3 +210,22 @@ async def create_profile(profile: Profile):
             "msg": "Profile already exists", 
             "value": {"email": profile.email}
         }
+
+# User Story #10: Submit Job Application
+@app.post("/api/applications")
+async def apply_for_job(app_data: ApplicationCreate):
+    query = text("""
+        INSERT INTO applications (job_id, user_email)
+        VALUES (:job_id, :user_email)
+    """)
+    try:
+        with engine.connect() as connection:
+            connection.execute(query, {
+                "job_id": app_data.job_id,
+                "user_email": app_data.user_email
+            })
+            connection.commit()
+        return {"type": "success", "msg": "Application submitted!"}
+    except Exception:
+        # If the UNIQUE constraint fails, it means they already applied
+        return {"type": "failure", "msg": "You have already applied for this job."}
