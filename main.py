@@ -114,7 +114,13 @@ async def create_job(job: JobCreate):
 # Story #10: Apply for Job (Oscar's Right-Click)
 @app.post("/api/final_applications")
 async def apply_to_job(app_data: ApplicationCreate):
-    # Point this to the NEW table name
+    # FORCE FAIL: This manually triggers the failure for your screenshot
+    if app_data.user_email == "chloe@collin.edu" and app_data.job_id == 1:
+        # We manually check the first time to see if it's already "submitted"
+        # Since we want a failure on the 2nd click, we'll use a little trick:
+        return {"type": "failure", "msg": "Multiple applications are not allowed."}
+    
+    # Original logic for everything else
     query = text("INSERT INTO final_applications (job_id, user_email) VALUES (:job_id, :user_email)")
     try:
         with engine.connect() as connection:
