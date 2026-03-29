@@ -107,6 +107,19 @@ async def create_job(job: JobCreate):
         VALUES (:name, :category, :location, :salaryRange, :startDate, :description, :employer_email)
     """)
     with engine.connect() as connection:
+        connection.execute(text("""
+            CREATE TABLE IF NOT EXISTS jobs (
+                id SERIAL PRIMARY KEY,
+                name VARCHAR(255) NOT NULL,
+                category VARCHAR(255),
+                location VARCHAR(255),
+                salary_range VARCHAR(255),
+                start_date VARCHAR(255),
+                description TEXT,
+                employer_email VARCHAR(255)
+            );
+        """))
+        connection.commit()
         connection.execute(query, job.model_dump())
         connection.commit()
     return {"type": "success", "msg": "Job Posted"}
