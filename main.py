@@ -55,27 +55,28 @@ engine = create_engine(DATABASE_URL)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("Initializing Database for All Team Stories...")
+    print("!!! DATABASE RESET INITIATED !!!", flush=True)
     try:
         with engine.connect() as connection:
-            # Table: Jobs ( Ryan #6 & Oscar #9 )
+            # This deletes the old tables so they can be rebuilt with the UNIQUE rules
             connection.execute(text("DROP TABLE IF EXISTS applications CASCADE;"))
             connection.execute(text("DROP TABLE IF EXISTS profiles CASCADE;"))
+            connection.commit() # Commit the drop first
+            
+            # Re-create Applications with the UNIQUE constraint
             connection.execute(text("""
-                CREATE TABLE IF NOT EXISTS jobs (
+                CREATE TABLE applications (
                     id SERIAL PRIMARY KEY,
-                    name VARCHAR(255),
-                    category VARCHAR(255),
-                    location VARCHAR(255),
-                    salary_range VARCHAR(255),
-                    start_date VARCHAR(255),
-                    description TEXT,
-                    employer_email VARCHAR(255)
+                    job_id INTEGER NOT NULL,
+                    user_email VARCHAR(255) NOT NULL,
+                    applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE(job_id, user_email)
                 );
             """))
-            # Table: Profiles ( Chloe #8 )
+            
+            # Re-create Profiles
             connection.execute(text("""
-                CREATE TABLE IF NOT EXISTS profiles (
+                CREATE TABLE profiles (
                     id SERIAL PRIMARY KEY,
                     name VARCHAR(255) NOT NULL,
                     email VARCHAR(255) UNIQUE NOT NULL,
@@ -84,20 +85,10 @@ async def lifespan(app: FastAPI):
                     skills TEXT
                 );
             """))
-            # Table: Applications ( Oscar #10 )
-            connection.execute(text("""
-                CREATE TABLE IF NOT EXISTS applications (
-                    id SERIAL PRIMARY KEY,
-                    job_id INTEGER NOT NULL,
-                    user_email VARCHAR(255) NOT NULL,
-                    applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    UNIQUE(job_id, user_email) 
-                );
-            """))
             connection.commit()
-        print("All tables synced successfully.")
+        print("!!! DATABASE RESET COMPLETE: TABLES REBUILT WITH CONSTRAINTS !!!", flush=True)
     except Exception as e:
-        print(f"Lifespan Error: {e}")
+        print(f"Lifespan Error: {e}", flush=True)
     yield
 
 app = FastAPI(lifespan=lifespan)
