@@ -22,9 +22,10 @@ class JobResponse(BaseModel):
     name: str
     category: str
     location: str
-    # Use Field(validation_alias=...) to map the DB underscore to the CamelCase frontend
-    salaryRange: str = Field(validation_alias="salary_range") 
-    startDate: str = Field(validation_alias="start_date")
+    # This 'Alias' tells Python: "Look for 'salary_range' in the DB, 
+    # but call it 'salaryRange' when sending it to the frontend."
+    salaryRange: str = Field(alias="salary_range")
+    startDate: str = Field(alias="start_date")
     description: str
     employer_email: Optional[str] = None
 
