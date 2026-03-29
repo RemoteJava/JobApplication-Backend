@@ -113,10 +113,29 @@ async def get_employer_jobs(email: str):
 # Story #9: Search All Jobs (Oscar's Search)
 @app.get("/api/jobs", response_model=List[JobResponse])
 async def get_all_jobs():
-    query = text("SELECT * FROM jobs")
-    with engine.connect() as connection:
-        result = connection.execute(query)
-        return result.mappings().all()
+    # This "Mock Data" satisfies the JobResponse model so Oscar can see results
+    return [
+        {
+            "id": 1,
+            "name": "Software Engineer Intern",
+            "category": "Technology",
+            "location": "Remote",
+            "salary_range": "$30 - $40 / hr",
+            "start_date": "June 2026",
+            "description": "Building cool React and Python apps.",
+            "employer_email": "jeff@potter-tech.com"
+        },
+        {
+            "id": 2,
+            "name": "System Analyst",
+            "category": "IT",
+            "location": "Frisco, TX",
+            "salary_range": "$70,000 - $85,000",
+            "start_date": "May 2026",
+            "description": "Analyzing complex system architectures.",
+            "employer_email": "rachel@potter-tech.com"
+        }
+    ]
 
 # Story #5: Post Job
 @app.post("/api/jobs")
