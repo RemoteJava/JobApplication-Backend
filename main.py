@@ -68,10 +68,10 @@ engine = create_engine(DATABASE_URL)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("Initializing database for Iteration 2...")
+    print("Initializing Master Database for Iteration 2...")
     try:
         with engine.connect() as connection:
-            # CREATE the jobs table if it's missing entirely
+            # Table 1: Jobs (For Ryan #6 and Oscar #9)
             connection.execute(text("""
                 CREATE TABLE IF NOT EXISTS jobs (
                     id SERIAL PRIMARY KEY,
@@ -85,7 +85,7 @@ async def lifespan(app: FastAPI):
                 );
             """))
             
-            # CREATE the profiles table (You already have this, keep it!)
+            # Table 2: Profiles (For Chloe #8)
             connection.execute(text("""
                 CREATE TABLE IF NOT EXISTS profiles (
                     id SERIAL PRIMARY KEY,
@@ -96,10 +96,22 @@ async def lifespan(app: FastAPI):
                     skills TEXT
                 );
             """))
+
+            # Table 3: Applications (For Oscar #10)
+            # The UNIQUE constraint prevents multiple applications to the same job!
+            connection.execute(text("""
+                CREATE TABLE IF NOT EXISTS applications (
+                    id SERIAL PRIMARY KEY,
+                    job_id INTEGER NOT NULL,
+                    user_email VARCHAR(255) NOT NULL,
+                    applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE(job_id, user_email)
+                );
+            """))
             connection.commit()
-        print("Database tables and columns are verified.")
+        print("All tables (Jobs, Profiles, Applications) verified.")
     except Exception as e:
-        print(f"Lifespan Database Error: {e}")
+        print(f"Lifespan Error: {e}")
     yield
 
 app = FastAPI(lifespan=lifespan)
