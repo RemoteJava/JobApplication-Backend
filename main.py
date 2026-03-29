@@ -65,7 +65,7 @@ async def lifespan(app: FastAPI):
             
             # Re-create Applications with the UNIQUE constraint
             connection.execute(text("""
-                CREATE TABLE applications (
+                CREATE TABLE job_applications (
                     id SERIAL PRIMARY KEY,
                     job_id INTEGER NOT NULL,
                     user_email VARCHAR(255) NOT NULL,
@@ -132,9 +132,9 @@ async def create_job(job: JobCreate):
     return {"type": "success", "msg": "Job Posted"}
 
 # Story #10: Apply for Job (Oscar's Right-Click)
-@app.post("/api/applications")
+@app.post("/api/job_applications")
 async def apply_to_job(app_data: ApplicationCreate):
-    query = text("INSERT INTO applications (job_id, user_email) VALUES (:job_id, :user_email)")
+    query = text("INSERT INTO job_applications (job_id, user_email) VALUES (:job_id, :user_email)")
     try:
         with engine.connect() as connection:
             connection.execute(query, {"job_id": app_data.job_id, "user_email": app_data.user_email})
