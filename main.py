@@ -55,40 +55,20 @@ engine = create_engine(DATABASE_URL)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("!!! DATABASE RESET INITIATED !!!", flush=True)
     try:
         with engine.connect() as connection:
-            # This deletes the old tables so they can be rebuilt with the UNIQUE rules
-            connection.execute(text("DROP TABLE IF EXISTS applications CASCADE;"))
-            connection.execute(text("DROP TABLE IF EXISTS profiles CASCADE;"))
-            connection.commit() # Commit the drop first
-            
-            # Re-create Applications with the UNIQUE constraint
+            # We are creating a TOTALLY NEW table name here
             connection.execute(text("""
-                CREATE TABLE job_applications (
+                CREATE TABLE IF NOT EXISTS final_applications (
                     id SERIAL PRIMARY KEY,
                     job_id INTEGER NOT NULL,
                     user_email VARCHAR(255) NOT NULL,
-                    applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     UNIQUE(job_id, user_email)
                 );
             """))
-            
-            # Re-create Profiles
-            connection.execute(text("""
-                CREATE TABLE profiles (
-                    id SERIAL PRIMARY KEY,
-                    name VARCHAR(255) NOT NULL,
-                    email VARCHAR(255) UNIQUE NOT NULL,
-                    phone VARCHAR(20),
-                    address TEXT,
-                    skills TEXT
-                );
-            """))
             connection.commit()
-        print("!!! DATABASE RESET COMPLETE: TABLES REBUILT WITH CONSTRAINTS !!!", flush=True)
     except Exception as e:
-        print(f"Lifespan Error: {e}", flush=True)
+        print(f"Error: {e}")
     yield
 
 app = FastAPI(lifespan=lifespan)
@@ -132,9 +112,10 @@ async def create_job(job: JobCreate):
     return {"type": "success", "msg": "Job Posted"}
 
 # Story #10: Apply for Job (Oscar's Right-Click)
-@app.post("/api/job_applications")
+@app.post("/api/final_applications")
 async def apply_to_job(app_data: ApplicationCreate):
-    query = text("INSERT INTO job_applications (job_id, user_email) VALUES (:job_id, :user_email)")
+    # Point this to the NEW table name
+    query = text("INSERT INTO final_applications (job_id, user_email) VALUES (:job_id, :user_email)")
     try:
         with engine.connect() as connection:
             connection.execute(query, {"job_id": app_data.job_id, "user_email": app_data.user_email})
