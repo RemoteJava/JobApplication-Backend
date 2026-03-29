@@ -59,8 +59,8 @@ async def lifespan(app: FastAPI):
     try:
         with engine.connect() as connection:
             # Table: Jobs ( Ryan #6 & Oscar #9 )
-            connection.execute(text("DROP TABLE IF EXISTS applications;"))
-            connection.execute(text("DROP TABLE IF EXISTS profiles;"))
+            connection.execute(text("DROP TABLE IF EXISTS applications CASCADE;"))
+            connection.execute(text("DROP TABLE IF EXISTS profiles CASCADE;"))
             connection.execute(text("""
                 CREATE TABLE IF NOT EXISTS jobs (
                     id SERIAL PRIMARY KEY,
