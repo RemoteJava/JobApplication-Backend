@@ -19,10 +19,12 @@ class Profile(BaseModel):
 # For User Story #6 (Response Model)
 class JobResponse(BaseModel):
     id: int
-    name: str  # Matches 'name' column in your DB
+    name: str
     category: str
     location: str
-    salary_range: str
+    salaryRange: str  # Changed from salary_range to match JobCreate
+    startDate: str    # Added this so it shows up in the list
+    description: str  # Added this so Ryan can show the details
     employer_email: Optional[str] = None
 
     class Config:
