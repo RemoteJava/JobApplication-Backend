@@ -55,6 +55,8 @@ engine = create_engine(DATABASE_URL)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    connection.execute(text("DROP TABLE IF EXISTS applications;"))
+    connection.execute(text("DROP TABLE IF EXISTS profiles;"))
     print("Initializing Database for All Team Stories...")
     try:
         with engine.connect() as connection:
