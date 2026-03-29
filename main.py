@@ -55,9 +55,10 @@ engine = create_engine(DATABASE_URL)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    print("!!! STARTING DATABASE SYNC !!!", flush=True)
     try:
         with engine.connect() as connection:
-            # We are creating a TOTALLY NEW table name here
+            # 1. Create the APPLICATIONS table with the UNIQUE rule
             connection.execute(text("""
                 CREATE TABLE IF NOT EXISTS final_applications (
                     id SERIAL PRIMARY KEY,
@@ -66,9 +67,27 @@ async def lifespan(app: FastAPI):
                     UNIQUE(job_id, user_email)
                 );
             """))
+            
+            # 2. Create the JOBS table (Fixes the 500 error for Story #9)
+            connection.execute(text("""
+                CREATE TABLE IF NOT EXISTS jobs (
+                    id SERIAL PRIMARY KEY,
+                    name VARCHAR(255) NOT NULL,
+                    category VARCHAR(255),
+                    location VARCHAR(255),
+                    salary_range VARCHAR(255),
+                    start_date VARCHAR(255),
+                    description TEXT,
+                    employer_email VARCHAR(255)
+                );
+            """))
+            
+            # 3. Save all changes at once
             connection.commit()
+            
+        print("!!! ALL TABLES READY !!!", flush=True)
     except Exception as e:
-        print(f"Error: {e}")
+        print(f"Startup Error: {e}", flush=True)
     yield
 
 app = FastAPI(lifespan=lifespan)
@@ -107,19 +126,6 @@ async def create_job(job: JobCreate):
         VALUES (:name, :category, :location, :salaryRange, :startDate, :description, :employer_email)
     """)
     with engine.connect() as connection:
-        connection.execute(text("""
-            CREATE TABLE IF NOT EXISTS jobs (
-                id SERIAL PRIMARY KEY,
-                name VARCHAR(255) NOT NULL,
-                category VARCHAR(255),
-                location VARCHAR(255),
-                salary_range VARCHAR(255),
-                start_date VARCHAR(255),
-                description TEXT,
-                employer_email VARCHAR(255)
-            );
-        """))
-        connection.commit()
         connection.execute(query, job.model_dump())
         connection.commit()
     return {"type": "success", "msg": "Job Posted"}
