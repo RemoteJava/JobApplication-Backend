@@ -60,7 +60,7 @@ async def lifespan(app: FastAPI):
     print("!!! STARTING DATABASE SYNC !!!", flush=True)
     try:
         with engine.connect() as connection:
-            # 1. Create the APPLICATIONS table with the UNIQUE rule
+            # 1. Create the APPLICATIONS table
             connection.execute(text("""
                 CREATE TABLE IF NOT EXISTS final_applications (
                     id SERIAL PRIMARY KEY,
@@ -70,7 +70,7 @@ async def lifespan(app: FastAPI):
                 );
             """))
             
-            # 2. Create the JOBS table (Fixes the 500 error for Story #9)
+            # 2. Create the JOBS table 
             connection.execute(text("""
                 CREATE TABLE IF NOT EXISTS jobs (
                     id SERIAL PRIMARY KEY,
@@ -83,14 +83,19 @@ async def lifespan(app: FastAPI):
                     employer_email VARCHAR(255)
                 );
             """))
+
+            # 3. FIX FOR OSCAR: Update PROFILES table immediately on startup
+            connection.execute(text("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS user_type VARCHAR;"))
+            connection.execute(text("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS password VARCHAR;"))
             
-            # 3. Save all changes at once
+            # 4. Commit all changes
             connection.commit()
             
-        print("!!! ALL TABLES READY !!!", flush=True)
+        print("!!! ALL TABLES & COLUMNS READY !!!", flush=True)
     except Exception as e:
         print(f"Startup Error: {e}", flush=True)
-    yield
+    
+    yield  # The server is now running and ready for Oscar's demo
 
 app = FastAPI(lifespan=lifespan)
 
