@@ -103,11 +103,32 @@ app.add_middleware(
 # --- ROUTES ---
 
 # Story #6: Get Employer Jobs (Ryan's Dashboard)
-@app.get("/api/employer/jobs", response_model=List[JobResponse])
-async def get_employer_jobs(email: str):
-    query = text("SELECT * FROM jobs WHERE employer_email = :email")
+@app.get("/api/jobs/search", response_model=List[JobResponse])
+async def search_jobs(
+    keyword: Optional[str] = None, 
+    category: Optional[str] = None, 
+    location: Optional[str] = None
+):
+    # Base query
+    query_str = "SELECT * FROM jobs WHERE 1=1"
+    params = {}
+
+    # Add filters only if the user provides them
+    if keyword:
+        # Searches both the name and description for the keyword
+        query_str += " AND (name ILIKE :keyword OR description ILIKE :keyword)"
+        params["keyword"] = f"%{keyword}%"
+    
+    if category:
+        query_str += " AND category = :category"
+        params["category"] = category
+        
+    if location:
+        query_str += " AND location = :location"
+        params["location"] = location
+
     with engine.connect() as connection:
-        result = connection.execute(query, {"email": email})
+        result = connection.execute(text(query_str), params)
         return result.mappings().all()
 
 # Story #9: Search All Jobs (Oscar's Search)
