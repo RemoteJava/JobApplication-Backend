@@ -202,3 +202,15 @@ async def reset_profile(email: str):
         return {"type": "info", "msg": "Database already clean."}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/profiles/{email}", response_model=Profile)
+async def get_profile(email: str):
+    query = text("SELECT * FROM profiles WHERE email = :email")
+    try:
+        result = execute_with_retry(query, {"email": email})
+        profile_data = result.mappings().first()
+        if profile_data:
+            return profile_data
+        raise HTTPException(status_code=404, detail="Profile not found")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
