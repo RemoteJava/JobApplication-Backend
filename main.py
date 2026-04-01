@@ -149,25 +149,21 @@ async def get_all_jobs():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/api/jobs")
-async def create_job(job: JobCreate):
-    query = text("""
-        INSERT INTO jobs (name, category, location, salary_range, start_date, description, employer_email)
-        VALUES (:name, :category, :location, :salaryRange, :startDate, :description, :employer_email)
-    """)
+@app.get("/api/jobs")
+async def get_all_jobs():
+    query = text("SELECT * FROM jobs")
     try:
-        execute_with_retry(query, {
-            "name": job.name,
-            "category": job.category,
-            "location": job.location,
-            "salaryRange": job.salaryRange,
-            "startDate": job.startDate,
-            "description": job.description,
-            "employer_email": job.employer_email
-        })
-        return {"type": "success", "msg": "Job Posted"}
+        with engine.connect() as connection:
+            result = connection.execute(query)
+            # CRITICAL: We convert the result to a list of dicts 
+            # while the connection is still OPEN inside the 'with' block.
+            jobs_list = [dict(row) for row in result.mappings()]
+            
+            return jobs_list
+            
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"JOBS FETCH ERROR: {str(e)}", flush=True)
+        raise HTTPException(status_code=500, detail=f"Database Error: {str(e)}")
 
 @app.post("/api/profiles")
 @app.post("/api/register")
