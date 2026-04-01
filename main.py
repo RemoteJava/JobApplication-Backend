@@ -12,9 +12,11 @@ from contextlib import asynccontextmanager
 class Profile(BaseModel):
     name: str
     email: EmailStr
-    phone: str
-    address: str
-    skills: str
+    userType: str = "Job Seeker" 
+    password: str                
+    phone: Optional[str] = None
+    address: Optional[str] = None
+    skills: Optional[str] = None
 
 # User Story #5 & #6: Job Schema (Standardized for Ryan & Oscar)
 class JobCreate(BaseModel):
@@ -218,3 +220,27 @@ async def reset_profile(email: str):
         else:
             # 3. If it's not there, it's already cleared
             return {"type": "info", "msg": "Profile not found. It is already clear for testing."}
+
+@app.post("/api/register")
+async def register_user(profile: Profile):
+    # This logic saves to your PostgreSQL profiles table
+    query = text("""
+        INSERT INTO profiles (name, email, user_type, password, phone, address, skills)
+        VALUES (:name, :email, :userType, :password, :phone, :address, :skills)
+    """)
+    try:
+        with engine.connect() as connection:
+            connection.execute(query, {
+                "name": profile.name,
+                "email": profile.email,
+                "userType": profile.userType,
+                "password": profile.password,
+                "phone": profile.phone,
+                "address": profile.address,
+                "skills": profile.skills
+            })
+            connection.commit()
+        return {"type": "success", "value": {"email": profile.email}}
+    except Exception as e:
+        # If the email already exists, this triggers
+        return {"type": "failure", "msg": "Profile already exists or database error"}
