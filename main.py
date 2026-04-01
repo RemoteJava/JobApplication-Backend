@@ -60,17 +60,23 @@ async def lifespan(app: FastAPI):
     print("!!! STARTING DATABASE SYNC !!!", flush=True)
     try:
         with engine.connect() as connection:
-            # 1. Create the APPLICATIONS table
+            # 1. Create the PROFILES table FIRST
             connection.execute(text("""
-                CREATE TABLE IF NOT EXISTS final_applications (
+                CREATE TABLE IF NOT EXISTS profiles (
                     id SERIAL PRIMARY KEY,
-                    job_id INTEGER NOT NULL,
-                    user_email VARCHAR(255) NOT NULL,
-                    UNIQUE(job_id, user_email)
+                    name VARCHAR(255) NOT NULL,
+                    email VARCHAR(255) UNIQUE NOT NULL,
+                    phone VARCHAR(50),
+                    address VARCHAR(255),
+                    skills TEXT
                 );
             """))
+
+            # 2. Now add the new columns Oscar needs
+            connection.execute(text("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS user_type VARCHAR;"))
+            connection.execute(text("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS password VARCHAR;"))
             
-            # 2. Create the JOBS table 
+            # 3. Create the other tables
             connection.execute(text("""
                 CREATE TABLE IF NOT EXISTS jobs (
                     id SERIAL PRIMARY KEY,
@@ -83,20 +89,12 @@ async def lifespan(app: FastAPI):
                     employer_email VARCHAR(255)
                 );
             """))
-
-            # 3. FIX FOR OSCAR: Update PROFILES table immediately on startup
-            connection.execute(text("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS user_type VARCHAR;"))
-            connection.execute(text("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS password VARCHAR;"))
             
-            # 4. Commit all changes
             connection.commit()
-            
-        print("!!! ALL TABLES & COLUMNS READY !!!", flush=True)
+        print("!!! DATABASE FULLY SYNCED !!!", flush=True)
     except Exception as e:
         print(f"Startup Error: {e}", flush=True)
-    
-    yield  # The server is now running and ready for Oscar's demo
-
+    yield
 app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(
