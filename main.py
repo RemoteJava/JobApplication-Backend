@@ -5,6 +5,7 @@ from sqlalchemy.pool import NullPool
 from pydantic import BaseModel, EmailStr, Field
 from typing import List, Optional
 import os
+import time
 from contextlib import asynccontextmanager
 
 # --- PYDANTIC MODELS ---
@@ -54,55 +55,75 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 if DATABASE_URL and DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
-# Added NullPool and SSL require to prevent the 500 OperationalError
+# Using NullPool to force fresh connections and prevent stale SSL sessions
 engine = create_engine(
     DATABASE_URL, 
     poolclass=NullPool, 
-    connect_args={"sslmode": "require"}
+    connect_args={
+        "sslmode": "require",
+        "connect_timeout": 10
+    }
 )
+
+# --- THE RETRY HELPER ---
+# This is the "Nuclear Fix" for the SSL connection errors
+def execute_with_retry(query, params=None):
+    max_retries = 3
+    for attempt in range(max_retries):
+        try:
+            with engine.connect() as connection:
+                result = connection.execute(query, params or {})
+                connection.commit()
+                return result
+        except Exception as e:
+            error_str = str(e)
+            # If it's an SSL or Operational error, we wait a moment and try again
+            if ("SSL connection" in error_str or "OperationalError" in error_str) and attempt < max_retries - 1:
+                print(f"!!! Database busy/sleeping. Retrying attempt {attempt + 1}... !!!", flush=True)
+                time.sleep(1) 
+                continue
+            raise e
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("!!! STARTING DATABASE SYNC !!!", flush=True)
     try:
-        with engine.connect() as connection:
-            # Create PROFILES with all columns from the start to avoid ALTER errors
-            connection.execute(text("""
-                CREATE TABLE IF NOT EXISTS profiles (
-                    id SERIAL PRIMARY KEY,
-                    name VARCHAR(255) NOT NULL,
-                    email VARCHAR(255) UNIQUE NOT NULL,
-                    user_type VARCHAR(50),
-                    password VARCHAR(255),
-                    phone VARCHAR(50),
-                    address VARCHAR(255),
-                    skills TEXT
-                );
-            """))
+        # Use retry helper even for startup tables
+        execute_with_retry(text("""
+            CREATE TABLE IF NOT EXISTS profiles (
+                id SERIAL PRIMARY KEY,
+                name VARCHAR(255) NOT NULL,
+                email VARCHAR(255) UNIQUE NOT NULL,
+                user_type VARCHAR(50),
+                password VARCHAR(255),
+                phone VARCHAR(50),
+                address VARCHAR(255),
+                skills TEXT
+            );
+        """))
 
-            connection.execute(text("""
-                CREATE TABLE IF NOT EXISTS jobs (
-                    id SERIAL PRIMARY KEY,
-                    name VARCHAR(255) NOT NULL,
-                    category VARCHAR(255),
-                    location VARCHAR(255),
-                    salary_range VARCHAR(255),
-                    start_date VARCHAR(255),
-                    description TEXT,
-                    employer_email VARCHAR(255)
-                );
-            """))
-            
-            connection.execute(text("""
-                CREATE TABLE IF NOT EXISTS final_applications (
-                    id SERIAL PRIMARY KEY,
-                    job_id INTEGER NOT NULL,
-                    user_email VARCHAR(255) NOT NULL,
-                    UNIQUE(job_id, user_email)
-                );
-            """))
-            
-            connection.commit()
+        execute_with_retry(text("""
+            CREATE TABLE IF NOT EXISTS jobs (
+                id SERIAL PRIMARY KEY,
+                name VARCHAR(255) NOT NULL,
+                category VARCHAR(255),
+                location VARCHAR(255),
+                salary_range VARCHAR(255),
+                start_date VARCHAR(255),
+                description TEXT,
+                employer_email VARCHAR(255)
+            );
+        """))
+        
+        execute_with_retry(text("""
+            CREATE TABLE IF NOT EXISTS final_applications (
+                id SERIAL PRIMARY KEY,
+                job_id INTEGER NOT NULL,
+                user_email VARCHAR(255) NOT NULL,
+                UNIQUE(job_id, user_email)
+            );
+        """))
+        
         print("!!! DATABASE FULLY SYNCED !!!", flush=True)
     except Exception as e:
         print(f"Startup Error: {e}", flush=True)
@@ -122,9 +143,11 @@ app.add_middleware(
 
 @app.get("/api/jobs", response_model=List[JobResponse])
 async def get_all_jobs():
-    with engine.connect() as connection:
-        result = connection.execute(text("SELECT * FROM jobs"))
+    try:
+        result = execute_with_retry(text("SELECT * FROM jobs"))
         return result.mappings().all()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/jobs")
 async def create_job(job: JobCreate):
@@ -132,8 +155,8 @@ async def create_job(job: JobCreate):
         INSERT INTO jobs (name, category, location, salary_range, start_date, description, employer_email)
         VALUES (:name, :category, :location, :salaryRange, :startDate, :description, :employer_email)
     """)
-    with engine.connect() as connection:
-        connection.execute(query, {
+    try:
+        execute_with_retry(query, {
             "name": job.name,
             "category": job.category,
             "location": job.location,
@@ -142,42 +165,40 @@ async def create_job(job: JobCreate):
             "description": job.description,
             "employer_email": job.employer_email
         })
-        connection.commit()
-    return {"type": "success", "msg": "Job Posted"}
+        return {"type": "success", "msg": "Job Posted"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/profiles")
-@app.post("/api/register") # Combined for Oscar and your Story #8
+@app.post("/api/register")
 async def register_user(profile: Profile):
     query = text("""
         INSERT INTO profiles (name, email, user_type, password, phone, address, skills)
         VALUES (:name, :email, :userType, :password, :phone, :address, :skills)
     """)
     try:
-        with engine.connect() as connection:
-            connection.execute(query, {
-                "name": profile.name,
-                "email": profile.email,
-                "userType": profile.userType,
-                "password": profile.password,
-                "phone": profile.phone,
-                "address": profile.address,
-                "skills": profile.skills
-            })
-            connection.commit()
+        execute_with_retry(query, {
+            "name": profile.name,
+            "email": profile.email,
+            "userType": profile.userType,
+            "password": profile.password,
+            "phone": profile.phone,
+            "address": profile.address,
+            "skills": profile.skills
+        })
         return {"type": "success", "value": {"email": profile.email}}
     except Exception:
+        # Most common cause for register failure is duplicate email
         return {"type": "failure", "msg": "Profile already exists"}
 
 @app.delete("/api/profiles/reset/{email}")
 async def reset_profile(email: str):
     try:
-        with engine.connect() as connection:
-            delete_query = text("DELETE FROM profiles WHERE email = :email")
-            result = connection.execute(delete_query, {"email": email})
-            connection.commit()
-            
-            if result.rowcount > 0:
-                return {"type": "success", "msg": f"Profile {email} deleted."}
-            return {"type": "info", "msg": "Database already clean."}
+        query = text("DELETE FROM profiles WHERE email = :email")
+        result = execute_with_retry(query, {"email": email})
+        
+        if result.rowcount > 0:
+            return {"type": "success", "msg": f"Profile {email} deleted."}
+        return {"type": "info", "msg": "Database already clean."}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
