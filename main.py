@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, text, NullPool
 from pydantic import BaseModel, EmailStr, Field
 from typing import List, Optional
 import os
@@ -53,7 +53,7 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 if DATABASE_URL and DATABASE_URL.startswith("postgresql://"):
     DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
-engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=300, connect_args={"sslmode": "require", "keepalives": 1, "keepalives_idle": 30})
+engine = create_engine(DATABASE_URL, poolclass=NullPool, connect_args={"sslmode": "require"})
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
