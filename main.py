@@ -154,23 +154,18 @@ async def get_all_jobs():
     query = text("SELECT * FROM jobs")
     try:
         with engine.connect() as connection:
-            # .execute returns the result
+            # We execute and immediately convert to a list of dicts 
+            # using a list comprehension inside the 'with' block.
             result = connection.execute(query)
             
-            # Fetch EVERYTHING into a list of tuples immediately
-            # This 'kills' the cursor and puts data into Python's RAM
-            rows = result.fetchall()
+            # This line is the magic: it extracts the data into 
+            # pure Python memory before the 'with' block ends.
+            jobs_data = [dict(row) for row in result.mappings().all()]
             
-            # Grab the column names from the result metadata
-            column_names = result.keys()
-            
-            # Combine them into a list of dictionaries
-            jobs_list = [dict(zip(column_names, row)) for row in rows]
-            
-            return jobs_list
+            return jobs_data
             
     except Exception as e:
-        print(f"!!! DATABASE ERROR !!!: {str(e)}", flush=True)
+        print(f"CRITICAL FETCH ERROR: {str(e)}", flush=True)
         raise HTTPException(status_code=500, detail=f"Database Error: {str(e)}")
 
 @app.post("/api/profiles")
