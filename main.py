@@ -208,21 +208,24 @@ async def create_profile(profile: Profile):
 
 @app.delete("/api/profiles/reset/{email}")
 async def reset_profile(email: str):
-    # 1. Check if it exists first
-    select_query = text("SELECT email FROM profiles WHERE email = :email")
-    
-    with engine.connect() as connection:
-        result = connection.execute(select_query, {"email": email}).fetchone()
-        
-        if result:
-            # 2. If it exists (this is the "second run" logic), delete it
+    print(f"!!! RESET REQUEST FOR: {email} !!!", flush=True)
+    try:
+        with engine.connect() as connection:
+            # Use a simpler, direct DELETE. If it's not there, SQL just deletes 0 rows.
             delete_query = text("DELETE FROM profiles WHERE email = :email")
-            connection.execute(delete_query, {"email": email})
+            result = connection.execute(delete_query, {"email": email})
             connection.commit()
-            return {"type": "success", "msg": f"Profile {email} found and deleted."}
-        else:
-            # 3. If it's not there, it's already cleared
-            return {"type": "info", "msg": "Profile not found. It is already clear for testing."}
+            
+            # Check if we actually deleted anything
+            if result.rowcount > 0:
+                return {"type": "success", "msg": f"Profile {email} deleted successfully."}
+            else:
+                return {"type": "info", "msg": f"No profile found for {email}. Database is already clean."}
+                
+    except Exception as e:
+        print(f"DELETE ERROR: {str(e)}", flush=True)
+        # This will send the actual error message to your Swagger UI instead of just '500'
+        raise HTTPException(status_code=500, detail=f"Database Error: {str(e)}")
 
 @app.post("/api/register")
 async def register_user(profile: Profile):
