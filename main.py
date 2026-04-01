@@ -200,3 +200,21 @@ async def create_profile(profile: Profile):
         return {"type": "success", "value": {"email": profile.email}}
     except Exception:
         return {"type": "failure", "msg": "Profile already exists"}
+
+@app.delete("/api/profiles/reset/{email}")
+async def reset_profile(email: str):
+    # 1. Check if it exists first
+    select_query = text("SELECT email FROM profiles WHERE email = :email")
+    
+    with engine.connect() as connection:
+        result = connection.execute(select_query, {"email": email}).fetchone()
+        
+        if result:
+            # 2. If it exists (this is the "second run" logic), delete it
+            delete_query = text("DELETE FROM profiles WHERE email = :email")
+            connection.execute(delete_query, {"email": email})
+            connection.commit()
+            return {"type": "success", "msg": f"Profile {email} found and deleted."}
+        else:
+            # 3. If it's not there, it's already cleared
+            return {"type": "info", "msg": "Profile not found. It is already clear for testing."}
