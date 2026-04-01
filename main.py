@@ -207,10 +207,19 @@ async def reset_profile(email: str):
 async def get_profile(email: str):
     query = text("SELECT * FROM profiles WHERE email = :email")
     try:
-        result = execute_with_retry(query, {"email": email})
-        profile_data = result.mappings().first()
-        if profile_data:
-            return profile_data
+        # We handle the connection manually here to ensure the cursor stays open 
+        # long enough to grab the data
+        with engine.connect() as connection:
+            result = connection.execute(query, {"email": email})
+            profile_data = result.mappings().first()
+            
+            if profile_data:
+                # We return a dictionary that FastAPI will turn into the Profile model
+                return dict(profile_data)
+        
         raise HTTPException(status_code=404, detail="Profile not found")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"GET ERROR: {str(e)}", flush=True)
+        # If it's a connection error, it will trigger the retry logic if you 
+        # use the helper, but for a GET, a standard connection is usually fine.
+        raise HTTPException(status_code=500, detail=f"Database Error: {str(e)}")
