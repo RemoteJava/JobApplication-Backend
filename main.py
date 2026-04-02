@@ -153,24 +153,21 @@ async def get_all_jobs():
 async def get_all_jobs():
     query = text("SELECT * FROM jobs")
     try:
-        # 1. Create an empty list to hold our 'safe' data
-        final_jobs = []
-        
+        # 1. Open the connection
         with engine.connect() as connection:
+            # 2. Execute the query
             result = connection.execute(query)
             
-            # 2. Get column names (keys)
-            keys = result.keys()
+            # 3. THE FIX: .mappings().all() forces an immediate, 
+            # eager fetch of all rows into a plain Python list.
+            # This 'kills' the cursor by exhausting it right now.
+            jobs_data = result.mappings().all()
             
-            # 3. Manually loop and create plain dictionaries
-            # This 'captures' the data into standard Python memory
-            for row in result:
-                row_dict = dict(zip(keys, row))
-                final_jobs.append(row_dict)
+            # 4. Convert to a standard list of dicts to be 100% safe
+            final_list = [dict(row) for row in jobs_data]
             
-            # The connection closes here, but 'final_jobs' is safe!
-            
-        return final_jobs
+            # Connection closes automatically here, but we have the data.
+            return final_list
             
     except Exception as e:
         print(f"FETCH ERROR: {str(e)}", flush=True)
