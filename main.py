@@ -153,14 +153,17 @@ def fetch_jobs_sync():
         return data
 
 # 2. This is your FastAPI route
-@app.get("/api/jobs")
-async def get_all_jobs():
+@app.post("/api/jobs")
+async def create_job(job: Job): # Assuming you have a 'Job' Pydantic model
+    query = text("""
+        INSERT INTO jobs (name, category, location, salary_range, start_date, description, employer_email)
+        VALUES (:name, :category, :location, :salaryRange, :startDate, :description, :employer_email)
+    """)
     try:
-        # We call the sync function
-        jobs = fetch_jobs_sync()
-        return jobs
+        execute_with_retry(query, job.dict())
+        return {"type": "success", "msg": "Job Posted"}
     except Exception as e:
-        print(f"!!! SYNC FETCH ERROR !!!: {str(e)}", flush=True)
+        print(f"POST JOB ERROR: {str(e)}", flush=True)
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/profiles")
