@@ -7,6 +7,7 @@ from typing import List, Optional
 import os
 import time
 from contextlib import asynccontextmanager
+import copy
 
 # --- PYDANTIC MODELS ---
 
@@ -153,24 +154,23 @@ async def get_all_jobs():
 async def get_all_jobs():
     query = text("SELECT * FROM jobs")
     try:
-        # 1. Open the connection
+        # Use the engine to connect
         with engine.connect() as connection:
-            # 2. Execute the query
+            # Execute the query
             result = connection.execute(query)
             
-            # 3. THE FIX: .mappings().all() forces an immediate, 
-            # eager fetch of all rows into a plain Python list.
-            # This 'kills' the cursor by exhausting it right now.
-            jobs_data = result.mappings().all()
+            # 1. Fetch all as a list of Mappings (dictionaries)
+            raw_data = result.mappings().all()
             
-            # 4. Convert to a standard list of dicts to be 100% safe
-            final_list = [dict(row) for row in jobs_data]
+            # 2. THE NUCLEAR OPTION: Convert to a plain list of dicts
+            # then deep-copy it so it has ZERO reference to the DB cursor.
+            clean_data = [dict(row) for row in raw_data]
+            safe_to_return = copy.deepcopy(clean_data)
             
-            # Connection closes automatically here, but we have the data.
-            return final_list
+            return safe_to_return
             
     except Exception as e:
-        print(f"FETCH ERROR: {str(e)}", flush=True)
+        print(f"!!! CRITICAL ERROR !!!: {str(e)}", flush=True)
         raise HTTPException(status_code=500, detail=f"Database Error: {str(e)}")
 
 @app.post("/api/profiles")
