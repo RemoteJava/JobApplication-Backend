@@ -142,36 +142,26 @@ app.add_middleware(
 
 # --- ROUTES ---
 
-@app.get("/api/jobs", response_model=List[JobResponse])
-async def get_all_jobs():
-    try:
-        result = execute_with_retry(text("SELECT * FROM jobs"))
-        return result.mappings().all()
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+# 1. This is a regular function, NOT async
+def fetch_jobs_sync():
+    with engine.connect() as connection:
+        # We use a raw result and immediate list conversion
+        result = connection.execute(text("SELECT * FROM jobs"))
+        # We fetch every single row and turn it into a plain list of dicts 
+        # inside the 'with' block where the cursor is guaranteed to be open.
+        data = [dict(row) for row in result.mappings().all()]
+        return data
 
+# 2. This is your FastAPI route
 @app.get("/api/jobs")
 async def get_all_jobs():
-    query = text("SELECT * FROM jobs")
     try:
-        # Use the engine to connect
-        with engine.connect() as connection:
-            # Execute the query
-            result = connection.execute(query)
-            
-            # 1. Fetch all as a list of Mappings (dictionaries)
-            raw_data = result.mappings().all()
-            
-            # 2. THE NUCLEAR OPTION: Convert to a plain list of dicts
-            # then deep-copy it so it has ZERO reference to the DB cursor.
-            clean_data = [dict(row) for row in raw_data]
-            safe_to_return = copy.deepcopy(clean_data)
-            
-            return safe_to_return
-            
+        # We call the sync function
+        jobs = fetch_jobs_sync()
+        return jobs
     except Exception as e:
-        print(f"!!! CRITICAL ERROR !!!: {str(e)}", flush=True)
-        raise HTTPException(status_code=500, detail=f"Database Error: {str(e)}")
+        print(f"!!! SYNC FETCH ERROR !!!: {str(e)}", flush=True)
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/profiles")
 @app.post("/api/register")
