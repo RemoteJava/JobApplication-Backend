@@ -166,6 +166,24 @@ async def create_job(job: JobCreate): # Assuming you have a 'Job' Pydantic model
         print(f"POST JOB ERROR: {str(e)}", flush=True)
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.get("/api/jobs")
+async def get_jobs(employer_email: Optional[str] = None):
+    try:
+        # We use the sync helper we already built
+        all_jobs = fetch_jobs_sync()
+        
+        # If a user provides an email, we filter the list (Test #2)
+        if employer_email:
+            filtered_jobs = [j for j in all_jobs if j.get('employer_email') == employer_email]
+            return filtered_jobs
+        
+        # If no email is provided, return everything (Test #1)
+        return all_jobs
+        
+    except Exception as e:
+        print(f"GET JOBS ERROR: {str(e)}", flush=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
 @app.post("/api/profiles")
 @app.post("/api/register")
 async def register_user(profile: Profile):
