@@ -154,7 +154,7 @@ def fetch_jobs_sync():
 
 # 2. This is your FastAPI route
 @app.post("/api/jobs")
-async def create_job(job: Job): # Assuming you have a 'Job' Pydantic model
+async def create_job(job: JobCreate): # Assuming you have a 'Job' Pydantic model
     query = text("""
         INSERT INTO jobs (name, category, location, salary_range, start_date, description, employer_email)
         VALUES (:name, :category, :location, :salaryRange, :startDate, :description, :employer_email)
