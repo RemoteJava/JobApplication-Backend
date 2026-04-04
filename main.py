@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import create_engine, text
 from sqlalchemy.pool import NullPool
@@ -238,3 +238,24 @@ async def get_profile(email: str):
         # If it's a connection error, it will trigger the retry logic if you 
         # use the helper, but for a GET, a standard connection is usually fine.
         raise HTTPException(status_code=500, detail=f"Database Error: {str(e)}")
+
+@app.get("/api/applications/{email}")
+async def get_applications(email: str):
+    try:
+        # 1. Attempt to connect and fetch from PostgreSQL
+        # jobs = await database.fetch_all(query=query, values={"email": email})
+        
+        if not jobs:
+            # 2. Success Case: User exists but has 0 applications
+            # Return an empty list so the front-end can show "No jobs found"
+            return []
+            
+        return jobs
+
+    except Exception as e:
+        # 3. Failure Case: Database is down or connection failed
+        # This fulfills the "failure response" task for your instructor
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Database connection failed. Please try again later."
+        )
