@@ -107,7 +107,7 @@ async def lifespan(app: FastAPI):
             CREATE TABLE IF NOT EXISTS jobs (
                 id SERIAL PRIMARY KEY,
                 name VARCHAR(255) NOT NULL,
-                category VARCHAR(255),
+                keyword VARCHAR(255),
                 location VARCHAR(255),
                 salary_range VARCHAR(255),
                 start_date VARCHAR(255),
@@ -167,22 +167,32 @@ async def create_job(job: JobCreate): # Assuming you have a 'Job' Pydantic model
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/jobs")
-async def get_jobs(employer_email: Optional[str] = None):
+async def get_jobs(keyword: str = None, salary: int = 0):
+    # Task 4: Start of the Failure Response Implementation
     try:
-        # We use the sync helper we already built
-        all_jobs = fetch_jobs_sync()
+        # Task 1 & 2: API Setup and Dynamic SQL Logic
+        query = "SELECT job_name, location, start_date, salary_range FROM jobs WHERE 1=1"
+        params = {}
+
+        if keyword:
+            # Using ILIKE for the "Keyword" requirement (matches Oscar's frontend)
+            query += " AND (job_name ILIKE :kw OR description ILIKE :kw)"
+            params["kw"] = f"%{keyword}%"
         
-        # If a user provides an email, we filter the list (Test #2)
-        if employer_email:
-            filtered_jobs = [j for j in all_jobs if j.get('employer_email') == employer_email]
-            return filtered_jobs
-        
-        # If no email is provided, return everything (Test #1)
-        return all_jobs
-        
+        if salary:
+            query += " AND salary_min >= :sal"
+            params["sal"] = salary
+
+        # Task 3: Success Response (Fetching the data)
+        jobs = await database.fetch_all(query=query, values=params)
+        return jobs  # This returns the 200 OK status automatically
+
     except Exception as e:
-        print(f"GET JOBS ERROR: {str(e)}", flush=True)
-        raise HTTPException(status_code=500, detail=str(e))
+        # Task 4: Returning the Failure Response if DB is down
+        raise HTTPException(
+            status_code=500, 
+            detail="Database connection failed. Please try again later."
+        )
 
 @app.post("/api/profiles")
 @app.post("/api/register")
