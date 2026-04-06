@@ -12,16 +12,13 @@ import copy
 # --- PYDANTIC MODELS ---
 
 class Profile(BaseModel):
-    name: str
-    email: EmailStr
+    name: str = Field(..., min_length=1) # "..." means it is REQUIRED
+    email: EmailStr # Automatically validates the @ and domain
     userType: str = Field("Job Seeker", alias="userType") 
-    password: str 
-    phone: Optional[str] = None
+    password: str = Field(..., min_length=8) 
+    phone: str = Field(..., min_length=10) # Required for the professor's "Invalid Phone" test
     address: Optional[str] = None
     skills: Optional[str] = None
-
-    class Config:
-        populate_by_name = True
 
 class JobCreate(BaseModel):
     name: str
@@ -195,6 +192,42 @@ async def get_jobs(keyword: str = None, salary: int = 0):
         )
 
 @app.post("/api/profiles")
+async def register_user(profile: Profile):
+    # The professor specifically asked for phone number and email validation.
+    # Pydantic (EmailStr) handles the email. Let's manually check the phone digits:
+    phone_digits = "".join(filter(str.isdigit, profile.phone))
+    if len(phone_digits) < 10:
+        raise HTTPException(
+            status_code=400, 
+            detail="Invalid phone number. Must contain at least 10 digits."
+        )
+
+    query = text("""
+        INSERT INTO profiles (name, email, user_type, password, phone, address, skills)
+        VALUES (:name, :email, :userType, :password, :phone, :address, :skills)
+    """)
+    
+    try:
+        execute_with_retry(query, {
+            "name": profile.name,
+            "email": profile.email,
+            "userType": profile.userType,
+            "password": profile.password,
+            "phone": profile.phone,
+            "address": profile.address,
+            "skills": profile.skills
+        })
+        return {"status": "success", "message": "Profile created successfully"}
+
+    except Exception as e:
+        # Task 4: Failure Response Implementation
+        if "unique constraint" in str(e).lower():
+            raise HTTPException(status_code=400, detail="A profile with this email already exists.")
+        
+        raise HTTPException(
+            status_code=500, 
+            detail="Database connection failed. Unable to save profile."
+        )
 @app.post("/api/register")
 async def register_user(profile: Profile):
     query = text("""
