@@ -69,3 +69,16 @@ Success Status: Successful requests will return a 200 or 201 OK status code.
 * Complete the error-handling logic for Story #9 by 4/10.
 * Post final Interface Definitions to the Team Discussion Board by 4/13.
 * Coordinate with Oscar to verify the front-to-back connectivity for the bonus points.
+
+Stand Up Meeting Report: Release 2, Iteration 1 - Week 2
+User Story #9 - A job seeker views a list of jobs based on any combination of job name, description keywords, and salary.
+
+Back End Development Tasks
+
+API Endpoint Development: Create a GET /api/jobs web service in FastAPI that accepts query parameters for keyword and salary. (1.0 days) - 100% Complete, No issues
+
+Database Search Logic: Implement a dynamic PostgreSQL query using ILIKE to search the Name, Description, and Category columns for matches. (0.5 days) - 100% Complete, No issues
+
+Success Response Implementation: Configure API to return a 200 OK status and JSON array matching the frontend table layout. (0.5 days) - 100% Complete, No issues
+
+Failure Response Implementation: Implement a try-except block to catch database connection errors and return a 500 Internal Server Error. (0.5 days) - 90% Complete, No issues (Note: Final testing of the error message is ongoing).
