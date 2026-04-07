@@ -149,46 +149,22 @@ def fetch_jobs_sync():
         data = [dict(row) for row in result.mappings().all()]
         return data
 
-# 2. This is your FastAPI route
-@app.post("/api/jobs")
-async def create_job(job: JobCreate): # Assuming you have a 'Job' Pydantic model
-    query = text("""
-        INSERT INTO jobs (name, category, location, salary_range, start_date, description, employer_email)
-        VALUES (:name, :category, :location, :salaryRange, :startDate, :description, :employer_email)
-    """)
-    try:
-        execute_with_retry(query, job.dict())
-        return {"type": "success", "msg": "Job Posted"}
-    except Exception as e:
-        print(f"POST JOB ERROR: {str(e)}", flush=True)
-        raise HTTPException(status_code=500, detail=str(e))
-
 @app.get("/api/jobs")
 async def get_jobs(keyword: str = None, salary: int = 0):
-    # Task 4: Start of the Failure Response Implementation
     try:
-        # Task 1 & 2: API Setup and Dynamic SQL Logic
-        query = "SELECT job_name, location, start_date, salary_range FROM jobs WHERE 1=1"
-        params = {}
-
-        if keyword:
-            # Using ILIKE for the "Keyword" requirement (matches Oscar's frontend)
-            query += " AND (job_name ILIKE :kw OR description ILIKE :kw)"
-            params["kw"] = f"%{keyword}%"
-        
-        if salary:
-            query += " AND salary_min >= :sal"
-            params["sal"] = salary
-
-        # Task 3: Success Response (Fetching the data)
-        jobs = await database.fetch_all(query=query, values=params)
-        return jobs  # This returns the 200 OK status automatically
+        # Step 1: Attempt to connect and fetch from PostgreSQL
+        # (This is where a connection error would happen)
+        query = text("SELECT name, location, start_date, salary_range FROM jobs...")
+        result = execute_with_retry(query, {"kw": f"%{keyword}%"})
+        return [dict(row) for row in result.mappings().all()]
 
     except Exception as e:
-        # Task 4: Returning the Failure Response if DB is down
+        # Step 2: The "Failure Response" Task
+        # If the DB is down, we 'raise' an HTTPException 
+        # This tells FastAPI to return a 500 error instead of a crash.
         raise HTTPException(
             status_code=500, 
-            detail="Database connection failed. Please try again later."
+            detail={"type": "failure", "msg": "Database connection failed", "error_info": str(e)}
         )
 
 @app.post("/api/profiles")
