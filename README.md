@@ -22,3 +22,44 @@ Security & Authentication: I have reviewed the new guidelines regarding Authenti
 Acceptance Testing: I have successfully implemented "Negative" test cases in the Codespace to ensure that database connection failures trigger the required Failure Response (500 Error), fulfilling the instructor's requirement for robust error handling.
 
 Team Coordination: I have defined the JSON return schema (name, location, start_date, salary_range) to ensure a 1:1 sync with Oscar’s existing frontend table layout for Story #9.
+
+Interface Definitions - Release 2, Iteration 1
+User Story #9
+Story: A job seeker views a list of jobs based on any combination of job category, location, start date, and salary. The list includes name, location, start date and salary range.
+
+Path: /api/jobs
+
+Method: GET
+
+Parameters: keyword (String), salary (Integer)
+
+Successful Response
+Status: 200 OK
+
+JSON
+{
+  "type": "success",
+  "value": [
+    {
+      "name": "Software Engineer",
+      "location": "Dallas, TX",
+      "start_date": "2026-05-01",
+      "salary_range": "$80,000 - $100,000"
+    },
+    {
+      "name": "Data Analyst",
+      "location": "Remote",
+      "start_date": "2026-06-15",
+      "salary_range": "$70,000 - $90,000"
+    }
+  ]
+}
+Failure Response
+Status: 500 Internal Server Error
+
+JSON
+{
+  "type": "failure",
+  "msg": "Database connection failed. Unable to retrieve job listings.",
+  "status_code": 500
+}
