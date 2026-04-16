@@ -152,22 +152,23 @@ def fetch_jobs_sync():
 @app.get("/api/jobs")
 async def get_jobs(keyword: str = None, salary: int = 0):
     try:
-        # 1. Define the query
+        # Use ILIKE for case-insensitive matching
         query = text("SELECT name, location, start_date, salary_range FROM jobs WHERE name ILIKE :kw")
         
-        # 2. Use your helper to execute the query
-        # We wrap the results in a list IMMEDIATELY to avoid the "cursor closed" error
-        db_result = execute_with_retry(query, {"kw": f"%{keyword or ''}%"})
-        job_list = [dict(row) for row in db_result.mappings().all()]
+        # Explicitly managing the connection here to prevent the "Closed Cursor" error
+        with engine.connect() as connection:
+            result = connection.execute(query, {"kw": f"%{keyword or ''}%"})
+            # FETCHING ALL DATA HERE while the connection is still active
+            job_list = [dict(row) for row in result.mappings().all()]
             
         return job_list
 
     except Exception as e:
-        # This part is for your Acceptance Test #4!
         raise HTTPException(
             status_code=500, 
             detail={"type": "failure", "msg": "Database connection failed", "error_info": str(e)}
         )
+
 @app.post("/api/profiles")
 async def register_user(profile: Profile):
     # The professor specifically asked for phone number and email validation.
