@@ -152,15 +152,18 @@ def fetch_jobs_sync():
 @app.get("/api/jobs")
 async def get_jobs(keyword: str = None, salary: int = 0):
     try:
-        # Step 1: Attempt to connect and fetch from PostgreSQL
-        # (This is where a connection error would happen)
-        query = text("SELECT name, location, start_date, salary_range FROM jobs")
-        return [dict(row) for row in result.mappings().all()]
+        # 1. Update the query to include the WHERE clause for your search
+        query = text("SELECT name, location, start_date, salary_range FROM jobs WHERE name ILIKE :kw")
+        
+        # 2. Open the connection and immediately convert to a list
+        with engine.connect() as connection:
+            result = connection.execute(query, {"kw": f"%{keyword or ''}%"})
+            # We convert to a list of dicts RIGHT HERE while the connection is open
+            job_list = [dict(row) for row in result.mappings().all()]
+            
+        return job_list
 
     except Exception as e:
-        # Step 2: The "Failure Response" Task
-        # If the DB is down, we 'raise' an HTTPException 
-        # This tells FastAPI to return a 500 error instead of a crash.
         raise HTTPException(
             status_code=500, 
             detail={"type": "failure", "msg": "Database connection failed", "error_info": str(e)}
