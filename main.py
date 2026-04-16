@@ -155,7 +155,6 @@ async def get_jobs(keyword: str = None, salary: int = 0):
         # Step 1: Attempt to connect and fetch from PostgreSQL
         # (This is where a connection error would happen)
         query = text("SELECT name, location, start_date, salary_range FROM jobs")
-        result = execute_with_retry(query, {"kw": f"%{keyword}%"})
         return [dict(row) for row in result.mappings().all()]
 
     except Exception as e:
