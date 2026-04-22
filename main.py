@@ -280,3 +280,35 @@ async def get_applications(email: str):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Database connection failed. Please try again later."
         )
+
+# 1. Add the Response Model
+class ApplicantResponse(BaseModel):
+    name: str
+    location: Optional[str] = "N/A"
+    phone: str
+    email: EmailStr
+
+# 2. The Route Implementation
+@app.get("/api/jobs/{job_id}/applicants", response_model=List[ApplicantResponse])
+async def get_job_applicants(job_id: int):
+    # This query joins profiles and applications to find who applied for this specific job
+    query = text("""
+        SELECT p.name, p.address as location, p.phone, p.email
+        FROM profiles p
+        JOIN final_applications a ON p.email = a.user_email
+        WHERE a.job_id = :job_id
+    """)
+    
+    try:
+        result = execute_with_retry(query, {"job_id": job_id})
+        # mappings().all() turns the rows into dictionaries
+        applicants = [dict(row) for row in result.mappings().all()]
+        
+        # Ryan's task #7: Handle empty state (return empty list if no applicants)
+        return applicants 
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail={"type": "failure", "msg": "Failed to fetch applicants", "error_info": str(e)}
+        )
