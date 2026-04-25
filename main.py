@@ -291,7 +291,6 @@ class ApplicantResponse(BaseModel):
 # 2. The Route Implementation
 @app.get("/api/jobs/{job_id}/applicants", response_model=List[ApplicantResponse])
 async def get_job_applicants(job_id: int):
-    # This query joins profiles and applications to find who applied for this specific job
     query = text("""
         SELECT p.name, p.address as location, p.phone, p.email
         FROM profiles p
@@ -300,11 +299,12 @@ async def get_job_applicants(job_id: int):
     """)
     
     try:
-        result = execute_with_retry(query, {"job_id": job_id})
-        # mappings().all() turns the rows into dictionaries
-        applicants = [dict(row) for row in result.mappings().all()]
-        
-        # Ryan's task #7: Handle empty state (return empty list if no applicants)
+        # 1. Open the connection manually for GET requests to keep the cursor open
+        with engine.connect() as connection:
+            result = connection.execute(query, {"job_id": job_id})
+            # 2. IMMEDIATELY convert to a list of dicts while inside the 'with' block
+            applicants = [dict(row) for row in result.mappings().all()]
+            
         return applicants 
 
     except Exception as e:
