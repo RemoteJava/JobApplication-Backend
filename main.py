@@ -150,15 +150,33 @@ def fetch_jobs_sync():
         return data
 
 @app.get("/api/jobs")
-async def get_jobs(keyword: str = None, salary: int = 0):
+async def get_jobs(
+    category: Optional[str] = None,
+    location: Optional[str] = None,
+    start_date: Optional[str] = None,
+    salary: Optional[str] = None
+):
     try:
-        # Use ILIKE for case-insensitive matching
-        query = text("SELECT name, location, start_date, salary_range FROM jobs WHERE name ILIKE :kw")
-        
-        # Explicitly managing the connection here to prevent the "Closed Cursor" error
+        # Start with the base query
+        query_str = "SELECT name, location, keyword as category, start_date, salary_range FROM jobs WHERE 1=1"
+        params = {}
+
+        # Task 9.2: Dynamic Filter Logic
+        if category:
+            query_str += " AND keyword ILIKE :category"
+            params["category"] = f"%{category}%"
+        if location:
+            query_str += " AND location ILIKE :location"
+            params["location"] = f"%{location}%"
+        if start_date:
+            query_str += " AND start_date = :start_date"
+            params["start_date"] = start_date
+        if salary:
+            query_str += " AND salary_range ILIKE :salary"
+            params["salary"] = f"%{salary}%"
+
         with engine.connect() as connection:
-            result = connection.execute(query, {"kw": f"%{keyword or ''}%"})
-            # FETCHING ALL DATA HERE while the connection is still active
+            result = connection.execute(text(query_str), params)
             job_list = [dict(row) for row in result.mappings().all()]
             
         return job_list
