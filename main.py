@@ -235,26 +235,6 @@ async def register_user(profile: Profile):
             status_code=500, 
             detail="Database connection failed. Unable to save profile."
         )
-@app.post("/api/register")
-async def register_user(profile: Profile):
-    query = text("""
-        INSERT INTO profiles (name, email, user_type, password, phone, address, skills)
-        VALUES (:name, :email, :userType, :password, :phone, :address, :skills)
-    """)
-    try:
-        execute_with_retry(query, {
-            "name": profile.name,
-            "email": profile.email,
-            "userType": profile.userType,
-            "password": profile.password,
-            "phone": profile.phone,
-            "address": profile.address,
-            "skills": profile.skills
-        })
-        return {"type": "success", "value": {"email": profile.email}}
-    except Exception:
-        # Most common cause for register failure is duplicate email
-        return {"type": "failure", "msg": "Profile already exists"}
 
 @app.delete("/api/profiles/reset/{email}")
 async def reset_profile(email: str):
