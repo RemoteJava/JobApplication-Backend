@@ -63,6 +63,17 @@ engine = create_engine(
     }
 )
 
+API_KEY_SECRET = "ITSE-2374-SECRET-KEY"
+
+async def verify_api_key(x_api_key: str = Header(...)):
+    """Enforces Method 1: API Key security required by the professor."""
+    if x_api_key != API_KEY_SECRET:
+        raise HTTPException(
+            status_code=401, 
+            detail="Unauthorized: Invalid API Key"
+        )
+    return x_api_key
+
 # --- THE RETRY HELPER ---
 # This is the "Nuclear Fix" for the SSL connection errors
 def execute_with_retry(query, params=None):
