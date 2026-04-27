@@ -341,3 +341,40 @@ async def get_job_applicants(job_id: int):
             status_code=500,
             detail={"type": "failure", "msg": "Failed to fetch applicants", "error_info": str(e)}
         )
+
+@app.post("/api/applications", status_code=201)
+async def submit_application(
+    app_data: ApplicationCreate, 
+    api_key: str = Depends(verify_api_key)
+):
+    # Task 10.3 & 10.4: SQL Logic
+    query = text("""
+        INSERT INTO final_applications (job_id, user_email)
+        VALUES (:job_id, :user_email)
+    """)
+    
+    try:
+        execute_with_retry(query, {
+            "job_id": app_data.job_id,
+            "user_email": app_data.user_email
+        })
+        
+        # Task 10.5: Success Handshake
+        return {
+            "type": "success", 
+            "value": {"job_id": app_data.job_id, "email": app_data.user_email}
+        }
+
+    except Exception as e:
+        # Task 10.4: Handle Duplicate Application
+        if "unique constraint" in str(e).lower():
+            raise HTTPException(
+                status_code=400, 
+                detail="You have already applied for this job."
+            )
+        
+        # Task 10.6: Failure Handshake
+        raise HTTPException(
+            status_code=500,
+            detail={"type": "failure", "msg": "Database error during submission"}
+        )
