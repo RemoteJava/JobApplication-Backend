@@ -324,27 +324,41 @@ async def get_job_applicants(job_id: int):
 
 @app.post("/api/applications", status_code=201)
 async def apply_for_job(application: ApplicationModel, x_api_key: str = Header(None)):
-    # 1. Security Check (already doing this)
     verify_api_key(x_api_key)
 
     with engine.connect() as connection:
-        # 2. TASK 10.4: Integrity Check - Does the Job exist?
+        # Check Job
         job_check = connection.execute(
             text("SELECT id FROM jobs WHERE id = :job_id"), 
             {"job_id": application.job_id}
         ).fetchone()
         
         if not job_check:
-            raise HTTPException(status_code=404, detail="Job ID not found. Cannot apply.")
+            raise HTTPException(status_code=404, detail=f"Job ID {application.job_id} not found.")
 
-        # 3. TASK 10.5: Integrity Check - Does the User exist?
+        # Check Profile
         user_check = connection.execute(
             text("SELECT email FROM profiles WHERE email = :email"), 
             {"email": application.user_email}
         ).fetchone()
         
         if not user_check:
-            raise HTTPException(status_code=404, detail="User profile not found. Please register first.")
+            raise HTTPException(status_code=404, detail="User profile not found.")
 
-        # 4. Duplicate Check & Insert (Your existing logic)
-        # ... your code to insert into final_applications ...
+        # Duplicate Check
+        dup_check = connection.execute(
+            text("SELECT 1 FROM final_applications WHERE job_id = :j AND user_email = :e"),
+            {"j": application.job_id, "e": application.user_email}
+        ).fetchone()
+
+        if dup_check:
+            raise HTTPException(status_code=400, detail="Already applied.")
+
+        # INSERT
+        connection.execute(
+            text("INSERT INTO final_applications (job_id, user_email) VALUES (:j, :e)"),
+            {"j": application.job_id, "e": application.user_email}
+        )
+        connection.commit() # Important for PostgreSQL!
+
+    return {"type": "success", "msg": "Application submitted"}
