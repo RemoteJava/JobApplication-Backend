@@ -323,38 +323,28 @@ async def get_job_applicants(job_id: int):
         )
 
 @app.post("/api/applications", status_code=201)
-async def submit_application(
-    app_data: ApplicationCreate, 
-    api_key: str = Depends(verify_api_key)
-):
-    # Task 10.3 & 10.4: SQL Logic
-    query = text("""
-        INSERT INTO final_applications (job_id, user_email)
-        VALUES (:job_id, :user_email)
-    """)
-    
-    try:
-        execute_with_retry(query, {
-            "job_id": app_data.job_id,
-            "user_email": app_data.user_email
-        })
-        
-        # Task 10.5: Success Handshake
-        return {
-            "type": "success", 
-            "value": {"job_id": app_data.job_id, "email": app_data.user_email}
-        }
+async def apply_for_job(application: ApplicationModel, x_api_key: str = Header(None)):
+    # 1. Security Check (already doing this)
+    verify_api_key(x_api_key)
 
-    except Exception as e:
-        # Task 10.4: Handle Duplicate Application
-        if "unique constraint" in str(e).lower():
-            raise HTTPException(
-                status_code=400, 
-                detail="You have already applied for this job."
-            )
+    with engine.connect() as connection:
+        # 2. TASK 10.4: Integrity Check - Does the Job exist?
+        job_check = connection.execute(
+            text("SELECT id FROM jobs WHERE id = :job_id"), 
+            {"job_id": application.job_id}
+        ).fetchone()
         
-        # Task 10.6: Failure Handshake
-        raise HTTPException(
-            status_code=500,
-            detail={"type": "failure", "msg": "Database error during submission"}
-        )
+        if not job_check:
+            raise HTTPException(status_code=404, detail="Job ID not found. Cannot apply.")
+
+        # 3. TASK 10.5: Integrity Check - Does the User exist?
+        user_check = connection.execute(
+            text("SELECT email FROM profiles WHERE email = :email"), 
+            {"email": application.user_email}
+        ).fetchone()
+        
+        if not user_check:
+            raise HTTPException(status_code=404, detail="User profile not found. Please register first.")
+
+        # 4. Duplicate Check & Insert (Your existing logic)
+        # ... your code to insert into final_applications ...
