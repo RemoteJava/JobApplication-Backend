@@ -1,62 +1,34 @@
-Stand Up Meeting Report: Release 2, Iteration 1 - Week 2
-Student: Chloe Catherine Potter
-
-Role: Backend Developer
-
-User Story #9 - A job seeker views a list of jobs based on any combination of job category, location, start date, and salary. The list includes name, location, start date and salary range.
+Stand Up Meeting: Release 2 Iteration 2 - Week 1
+User Story #7 - Employer Applicant View
+Story: An employer lists all job applicants for a job by right-clicking on a job and selecting "View Applicants." (Note: Per instructor feedback, the returned data includes the applicant's name, email address, and phone number.)
 
 Back End Development Tasks
 
-API Endpoint Development: Create a GET /api/jobs web service in FastAPI that accepts query parameters for keyword and salary. (1.0 days) — 100% Complete
+Relational Data Mapping – Define the SQL logic to join the profiles and final_applications tables based on user_email. (1.0 day) - 100% Complete
 
-Database Search Logic: Implement a dynamic PostgreSQL query using ILIKE to search the Name, Description, and Category columns for matches. (0.5 days) — 100% Complete
+Endpoint Development – Create the GET /api/jobs/{job_id}/applicants web service in FastAPI. (0.5 days) - 100% Complete
 
-Success Response Implementation: Configure API to return a 200 OK status and JSON array matching the frontend table layout. (0.5 days) — 100% Complete
+Response Schema Design – Implement Pydantic models to ensure the applicant list includes name, email, and phone fields. (0.5 days) - 100% Complete
 
-Failure Response Implementation: Implement a try-except block to catch database connection errors and return a 500 Internal Server Error. (0.5 days) — 100% Complete, No issues.
+Data Retrieval Logic – Program the backend to execute the query and convert PostgreSQL results into a JSON array. (0.5 days) - 100% Complete
 
-Issues and Progress Notes:
+Success Response Implementation – Configure the API to return a 200 OK and the applicant list when data is found. (0.5 days) - 100% Complete
 
-Security & Authentication: I have reviewed the new guidelines regarding Authentication and Authorization. For future iterations, I am evaluating the use of JWT (JSON Web Tokens) to secure the /api/jobs path.
+Failure Response Implementation – Implement error handling to return a 500 Internal Server Error if the database connection fails. (0.5 days) - 100% Complete
 
-Acceptance Testing: Successfully implemented "Negative" test cases to ensure database connection failures trigger the required JSON 500 Failure Response.
+User Story #10 - Application Submission
+Story: As a job seeker, I want to submit my application for a specific job, so that my interest and profile are shared with the hiring employer.
 
-Team Coordination: Confirmed JSON keys (name, location, start_date, salary_range) with Oscar to ensure a 1:1 sync with the frontend.
+Back End Development Tasks
 
-Interface Definitions - Release 2, Iteration 1
-User Story #9
+Application Payload Validation – Create a Pydantic model to validate the incoming job_id and user_email data. (0.5 days) - 100% Complete
 
-A job seeker views a list of jobs based on any combination of job category, location, start date, and salary. The list includes name, location, start date and salary range.
+Method 1 Security Implementation – Implement the verify_api_key dependency to authorize requests using the X-API-Key header. (1.0 day) - 100% Complete
 
-Path: /api/jobs
+Relational Integrity Check – Develop a backend verification step to ensure the job and profile exist before saving the application. (0.5 days) - 100% Complete
 
-Method: GET
+Duplicate Prevention Logic – Program a check for existing applications to prevent a user from applying for the same job twice. (0.5 days) - 100% Complete
 
-Parameters: keyword (String), salary (Integer)
+POST Endpoint Development – Create the /api/applications web service to save data to the final_applications table. (0.5 days) - 100% Complete
 
-Successful Response (Status: 200 OK)
-JSON
-{
-  "type": "success",
-  "value": [
-    {
-      "name": "Software Engineer",
-      "location": "Dallas, TX",
-      "start_date": "2026-05-01",
-      "salary_range": "$80,000 - $100,000"
-    },
-    {
-      "name": "Data Analyst",
-      "location": "Remote",
-      "start_date": "2026-06-15",
-      "salary_range": "$70,000 - $90,000"
-    }
-  ]
-}
-Failure Response (Status: 500 Internal Server Error)
-JSON
-{
-  "type": "failure",
-  "msg": "Database connection failed. Unable to retrieve job listings.",
-  "status_code": 500
-}
+Handshake Success Implementation – Configure the API to return a 201 Created status code upon a successful database write. (0.5 days) - 100% Complete
