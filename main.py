@@ -161,12 +161,7 @@ def fetch_jobs_sync():
         return data
 
 @app.get("/api/jobs")
-async def get_jobs(
-    category: Optional[str] = None,
-    location: Optional[str] = None,
-    start_date: Optional[str] = None,
-    salary: Optional[str] = None
-):
+async def search_jobs(category: str = None, location: str = None):
     try:
         # Start with the base query
         query_str = "SELECT name, location, keyword as category, start_date, salary_range FROM jobs WHERE 1=1"
