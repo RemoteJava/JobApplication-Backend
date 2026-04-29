@@ -161,38 +161,30 @@ def fetch_jobs_sync():
         return data
 
 @app.get("/api/jobs")
-async def search_jobs(category: str = None, location: str = None):
-    return {"status": "Success", "message": "The route is working!"}
-    try:
-        # Start with the base query
-        query_str = "SELECT name, location, keyword as category, start_date, salary_range FROM jobs WHERE 1=1"
-        params = {}
+async def search_jobs(
+    category: str = None, 
+    location: str = None, 
+    start_date: str = None, 
+    salary: float = None
+):
+    query = "SELECT * FROM jobs WHERE 1=1"
+    params = {}
 
-        # Task 9.2: Dynamic Filter Logic
-        if category:
-            query_str += " AND keyword ILIKE :category"
-            params["category"] = f"%{category}%"
-        if location:
-            query_str += " AND location ILIKE :location"
-            params["location"] = f"%{location}%"
-        if start_date:
-            query_str += " AND start_date = :start_date"
-            params["start_date"] = start_date
-        if salary:
-            query_str += " AND salary_range ILIKE :salary"
-            params["salary"] = f"%{salary}%"
+    if category:
+        # Use ILIKE for case-insensitivity as per Task #3
+        query += " AND category ILIKE :category"
+        params["category"] = f"%{category}%"
+    
+    if location:
+        query += " AND location ILIKE :location"
+        params["location"] = f"%{location}%"
 
-        with engine.connect() as connection:
-            result = connection.execute(text(query_str), params)
-            job_list = [dict(row) for row in result.mappings().all()]
-            
-        return job_list
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=500, 
-            detail={"type": "failure", "msg": "Database connection failed", "error_info": str(e)}
-        )
+    # IMPORTANT: Ensure it returns an empty list [] if nothing is found 
+    # instead of raising a 404 error (Task #6 requirement)
+    with engine.connect() as connection:
+        result = connection.execute(text(query), params)
+        jobs = result.mappings().all()
+        return jobs
 
 @app.post("/api/profiles")
 async def register_user(profile: Profile):
