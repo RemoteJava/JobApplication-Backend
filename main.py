@@ -162,6 +162,7 @@ def fetch_jobs_sync():
 
 @app.get("/api/jobs")
 async def search_jobs(category: str = None, location: str = None):
+    return {"status": "Success", "message": "The route is working!"}
     try:
         # Start with the base query
         query_str = "SELECT name, location, keyword as category, start_date, salary_range FROM jobs WHERE 1=1"
