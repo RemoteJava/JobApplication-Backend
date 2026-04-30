@@ -115,7 +115,7 @@ async def lifespan(app: FastAPI):
             CREATE TABLE IF NOT EXISTS jobs (
                 id SERIAL PRIMARY KEY,
                 name VARCHAR(255) NOT NULL,
-                keyword VARCHAR(255),
+                category VARCHAR(255),  -- Changed from 'keyword' to 'category'
                 location VARCHAR(255),
                 salary_range VARCHAR(255),
                 start_date VARCHAR(255),
@@ -171,20 +171,17 @@ async def search_jobs(
     params = {}
 
     if category:
-        # Use ILIKE for case-insensitivity as per Task #3
-        query += " AND category ILIKE :category"
+        query += " AND category ILIKE :category"  # This will now find the column
         params["category"] = f"%{category}%"
     
     if location:
         query += " AND location ILIKE :location"
         params["location"] = f"%{location}%"
 
-    # IMPORTANT: Ensure it returns an empty list [] if nothing is found 
-    # instead of raising a 404 error (Task #6 requirement)
     with engine.connect() as connection:
         result = connection.execute(text(query), params)
         jobs = result.mappings().all()
-        return jobs
+        return jobs # Task 6: Returns [] if no matches found (200 OK)
 
 @app.post("/api/profiles")
 async def register_user(profile: Profile):
