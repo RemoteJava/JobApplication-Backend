@@ -56,6 +56,9 @@ if DATABASE_URL and DATABASE_URL.startswith("postgres://"):
 # Using NullPool to force fresh connections and prevent stale SSL sessions
 engine = create_engine(
     DATABASE_URL, 
+    # This automatically tests the connection before every query
+    pool_pre_ping=True,
+    # Still using NullPool to avoid stale connections on Render
     poolclass=NullPool, 
     connect_args={
         "sslmode": "require",
