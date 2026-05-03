@@ -165,38 +165,44 @@ async def search_jobs(
     category: str = None, 
     location: str = None, 
     start_date: str = None, 
-    salary: str = None # Changed to str to prevent math crashes
+    salary: str = None
 ):
-    query = "SELECT * FROM jobs WHERE 1=1"
+    query_str = "SELECT * FROM jobs WHERE 1=1"
     params = {}
 
     if category:
-        query += " AND category ILIKE :category"
+        query_str += " AND category ILIKE :category"
         params["category"] = f"%{category}%"
     
     if location:
-        query += " AND location ILIKE :location"
+        query_str += " AND location ILIKE :location"
         params["location"] = f"%{location}%"
 
     if start_date:
-        query += " AND start_date ILIKE :start_date"
+        query_str += " AND start_date ILIKE :start_date"
         params["start_date"] = f"%{start_date}%"
 
     if salary:
-        # Simple string match to avoid 500 errors during the demo
-        query += " AND salary_range ILIKE :salary"
+        query_str += " AND salary_range ILIKE :salary"
         params["salary"] = f"%{salary}%"
 
     try:
-        with engine.connect() as connection:
-            result = connection.execute(text(query), params)
-            # Use mappings().all() and convert to dict for stability
-            jobs = [dict(row) for row in result.mappings().all()]
-            return jobs 
+        # We use text() to wrap our query string
+        query = text(query_str)
+        
+        # We call the retry helper we built earlier to handle the SSL drops
+        result = execute_with_retry(query, params)
+        
+        # Convert the results to a list of dicts for the JSON response
+        jobs = [dict(row) for row in result.mappings().all()]
+        return jobs 
+
     except Exception as e:
-        # This will print the EXACT error in your terminal so you can see it
         print(f"!!! SEARCH ERROR: {e} !!!", flush=True)
-        raise HTTPException(status_code=500, detail=f"Database Error: {str(e)}")
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Database is waking up or busy. Please try your request again in 5 seconds. (Error: {str(e)})"
+        )
 
 @app.post("/api/profiles")
 async def register_user(profile: Profile):
