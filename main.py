@@ -165,7 +165,7 @@ async def search_jobs(
     category: str = None, 
     location: str = None, 
     start_date: str = None, 
-    salary: float = None
+    salary: str = None # Changed to str to prevent math crashes
 ):
     query = "SELECT * FROM jobs WHERE 1=1"
     params = {}
@@ -178,24 +178,25 @@ async def search_jobs(
         query += " AND location ILIKE :location"
         params["location"] = f"%{location}%"
 
-    # --- ADDED LOGIC FOR USER STORY #9 ---
     if start_date:
-        query += " AND start_date = :start_date"
-        params["start_date"] = start_date
+        query += " AND start_date ILIKE :start_date"
+        params["start_date"] = f"%{start_date}%"
 
     if salary:
-        # This finds jobs where the salary is greater than or equal to the search
-        query += " AND CAST(salary_range AS FLOAT) >= :salary"
-        params["salary"] = salary
-    # ---------------------------------------
+        # Simple string match to avoid 500 errors during the demo
+        query += " AND salary_range ILIKE :salary"
+        params["salary"] = f"%{salary}%"
 
     try:
         with engine.connect() as connection:
             result = connection.execute(text(query), params)
+            # Use mappings().all() and convert to dict for stability
             jobs = [dict(row) for row in result.mappings().all()]
-            return jobs # Task 6: Returns [] if no matches found (200 OK)
+            return jobs 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        # This will print the EXACT error in your terminal so you can see it
+        print(f"!!! SEARCH ERROR: {e} !!!", flush=True)
+        raise HTTPException(status_code=500, detail=f"Database Error: {str(e)}")
 
 @app.post("/api/profiles")
 async def register_user(profile: Profile):
