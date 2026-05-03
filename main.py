@@ -171,17 +171,31 @@ async def search_jobs(
     params = {}
 
     if category:
-        query += " AND category ILIKE :category"  # This will now find the column
+        query += " AND category ILIKE :category"
         params["category"] = f"%{category}%"
     
     if location:
         query += " AND location ILIKE :location"
         params["location"] = f"%{location}%"
 
-    with engine.connect() as connection:
-        result = connection.execute(text(query), params)
-        jobs = result.mappings().all()
-        return jobs # Task 6: Returns [] if no matches found (200 OK)
+    # --- ADDED LOGIC FOR USER STORY #9 ---
+    if start_date:
+        query += " AND start_date = :start_date"
+        params["start_date"] = start_date
+
+    if salary:
+        # This finds jobs where the salary is greater than or equal to the search
+        query += " AND CAST(salary_range AS FLOAT) >= :salary"
+        params["salary"] = salary
+    # ---------------------------------------
+
+    try:
+        with engine.connect() as connection:
+            result = connection.execute(text(query), params)
+            jobs = [dict(row) for row in result.mappings().all()]
+            return jobs # Task 6: Returns [] if no matches found (200 OK)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/profiles")
 async def register_user(profile: Profile):
