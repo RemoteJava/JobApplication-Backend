@@ -279,22 +279,27 @@ async def get_profile(email: str):
 @app.get("/api/applications/{email}")
 async def get_applications(email: str):
     try:
-        # 1. Attempt to connect and fetch from PostgreSQL
-        # jobs = await database.fetch_all(query=query, values={"email": email})
+        # 1. Fetch the jobs the user has applied for
+        query = text("""
+            SELECT j.* FROM jobs j
+            JOIN final_applications a ON j.id = a.job_id
+            WHERE a.user_email = :email
+        """)
         
-        if not jobs:
+        with engine.connect() as connection:
+            result = connection.execute(query, {"email": email})
+            user_jobs = [dict(row) for row in result.mappings().all()]
+            
+        if not user_jobs:
             # 2. Success Case: User exists but has 0 applications
-            # Return an empty list so the front-end can show "No jobs found"
             return []
             
-        return jobs
+        return user_jobs
 
     except Exception as e:
-        # 3. Failure Case: Database is down or connection failed
-        # This fulfills the "failure response" task for your instructor
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Database connection failed. Please try again later."
+            status_code=500,
+            detail=f"Database connection failed: {str(e)}"
         )
 
 # 1. Add the Response Model
