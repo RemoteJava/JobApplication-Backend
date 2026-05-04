@@ -43,7 +43,7 @@ class JobResponse(BaseModel):
         from_attributes = True
         populate_by_name = True
 
-class ApplicationCreate(BaseModel):
+async def apply_for_job(application: ApplicationCreate, x_api_key: str = Header(None))::
     job_id: int
     user_email: EmailStr
 
