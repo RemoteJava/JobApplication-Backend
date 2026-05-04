@@ -12,11 +12,11 @@ import copy
 # --- PYDANTIC MODELS ---
 
 class Profile(BaseModel):
-    name: str = Field(..., min_length=1) # "..." means it is REQUIRED
-    email: EmailStr # Automatically validates the @ and domain
+    name: str = Field(..., min_length=1)
+    email: EmailStr 
     userType: str = Field("Job Seeker", alias="userType") 
     password: str = Field(..., min_length=8) 
-    phone: str = Field(..., min_length=10) # Required for the professor's "Invalid Phone" test
+    phone: str = Field(..., min_length=10)
     address: Optional[str] = None
     skills: Optional[str] = None
 
@@ -28,6 +28,11 @@ class JobCreate(BaseModel):
     startDate: str = Field(..., alias="startDate")
     description: str
     employer_email: EmailStr
+
+# This is the class you were missing!
+class ApplicationCreate(BaseModel):
+    job_id: int
+    user_email: EmailStr
 
 class JobResponse(BaseModel):
     id: int
@@ -43,22 +48,15 @@ class JobResponse(BaseModel):
         from_attributes = True
         populate_by_name = True
 
-async def apply_for_job(application: ApplicationCreate, x_api_key: str = Header(None))::
-    job_id: int
-    user_email: EmailStr
-
 # --- DATABASE SETUP ---
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 if DATABASE_URL and DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
-# Using NullPool to force fresh connections and prevent stale SSL sessions
 engine = create_engine(
     DATABASE_URL, 
-    # This automatically tests the connection before every query
     pool_pre_ping=True,
-    # Still using NullPool to avoid stale connections on Render
     poolclass=NullPool, 
     connect_args={
         "sslmode": "require",
@@ -68,8 +66,8 @@ engine = create_engine(
 
 API_KEY_SECRET = "ITSE-2374-SECRET-KEY"
 
-async def await verify_api_key(x_api_key: str = Header(...)):
-    """Enforces Method 1: API Key security required by the professor."""
+# Fixed: Removed the 'await' from the definition name
+async def verify_api_key(x_api_key: str = Header(...)):
     if x_api_key != API_KEY_SECRET:
         raise HTTPException(
             status_code=401, 
