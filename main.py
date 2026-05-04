@@ -68,7 +68,7 @@ engine = create_engine(
 
 API_KEY_SECRET = "ITSE-2374-SECRET-KEY"
 
-async def verify_api_key(x_api_key: str = Header(...)):
+async def await verify_api_key(x_api_key: str = Header(...)):
     """Enforces Method 1: API Key security required by the professor."""
     if x_api_key != API_KEY_SECRET:
         raise HTTPException(
