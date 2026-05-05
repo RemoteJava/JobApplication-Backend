@@ -335,7 +335,7 @@ async def get_job_applicants(job_id: int):
         )
 
 @app.post("/api/applications", status_code=201)
-async def apply_for_job(application: ApplicationCreate, x_api_key: str = Header(None)):
+async def apply_for_job(application: ApplicationCreate, x_api_key: str = Header(...)):
     await verify_api_key(x_api_key)
 
     with engine.connect() as connection:
