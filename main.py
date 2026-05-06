@@ -374,3 +374,17 @@ async def apply_for_job(application: ApplicationCreate, x_api_key: str = Header(
         connection.commit() # Important for PostgreSQL!
 
     return {"type": "success", "msg": "Application submitted"}
+
+@app.post("/api/seed")
+async def seed_database():
+    # This matches the 'Expected Result' in your Test Case #2 document
+    execute_with_retry(text("""
+        INSERT INTO jobs (id, name, category, location, salary_range, start_date, description, employer_email)
+        VALUES (1, 'Software Engineer', 'Technology', 'Dallas', '95000', '2026-06-01', 'Full-stack development role', 'hr@techcorp.com')
+        ON CONFLICT (id) DO UPDATE SET
+            category = EXCLUDED.category,
+            salary_range = EXCLUDED.salary_range,
+            description = EXCLUDED.description,
+            employer_email = EXCLUDED.employer_email;
+    """))
+    return {"message": "Database seeded for Test Case #2!"}
