@@ -37,16 +37,13 @@ class ApplicationCreate(BaseModel):
 class JobResponse(BaseModel):
     id: int
     name: str
-    category: str
+    category: str  # Updated from keyword to category
     location: str
-    salaryRange: str = Field(alias="salary_range")
-    startDate: str = Field(alias="start_date")
-    description: str
-    employer_email: Optional[str] = None
+    salary_range: str
+    start_date: str # Added to match Story #9 requirements
 
     class Config:
         from_attributes = True
-        populate_by_name = True
 
 # --- DATABASE SETUP ---
 
@@ -161,49 +158,33 @@ def fetch_jobs_sync():
         data = [dict(row) for row in result.mappings().all()]
         return data
 
-@app.get("/api/jobs")
-async def search_jobs(
-    category: str = None, 
-    location: str = None, 
-    start_date: str = None, 
-    salary: str = None
+@app.get("/api/jobs", response_model=List[JobResponse])
+async def get_jobs(
+    category: Optional[str] = None, 
+    location: Optional[str] = None,
+    start_date: Optional[str] = None,
+    salary: Optional[str] = None  # Added salary filter
 ):
-    query_str = "SELECT * FROM jobs WHERE 1=1"
+    # Base query
+    query_str = "SELECT id, name, category, location, salary_range, start_date FROM jobs WHERE 1=1"
     params = {}
 
+    # Applying the specific filters requested by professor
     if category:
         query_str += " AND category ILIKE :category"
         params["category"] = f"%{category}%"
-    
     if location:
         query_str += " AND location ILIKE :location"
         params["location"] = f"%{location}%"
-
     if start_date:
-        query_str += " AND start_date ILIKE :start_date"
-        params["start_date"] = f"%{start_date}%"
-
+        query_str += " AND start_date = :start_date"
+        params["start_date"] = start_date
     if salary:
         query_str += " AND salary_range ILIKE :salary"
         params["salary"] = f"%{salary}%"
-
-    try:
-        # We use text() to wrap our query string
-        query = text(query_str)
-        
-        # We call the retry helper we built earlier to handle the SSL drops
-        result = execute_with_retry(query, params)
-        
-        # Convert the results to a list of dicts for the JSON response
-        jobs = [dict(row) for row in result.mappings().all()]
-        return jobs 
-
-    except Exception as e:
-        print(f"!!! SEARCH ERROR: {e} !!!", flush=True)
-        raise HTTPException(
-            status_code=500, 
-            detail=f"Database is waking up or busy. Please try your request again in 5 seconds. (Error: {str(e)})"
-        )
+    
+    result = execute_with_retry(text(query_str), params)
+    return [dict(row) for row in result.mappings().all()]
 
 @app.post("/api/profiles")
 async def register_user(profile: Profile):
