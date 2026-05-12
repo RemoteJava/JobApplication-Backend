@@ -1,49 +1,37 @@
-User Story #9 - Filtered Job Search
-As a job seeker, I want to view a list of jobs based on any combination of job category, location, start date, and salary. The list includes name, location, start date and salary range.
+Project README: Release 1 (Backend)
+Developer: Chloe Potter
 
-Back-End Development Tasks
+Role: Backend Developer
 
-Update JobResponse model to remove employer_email per professor feedback to ensure data privacy. (2 days) - 100% Complete
+1. Executive Summary
+This release focuses on the core infrastructure of the job platform, including a cloud-hosted PostgreSQL database, a FastAPI backend, and secure API endpoints.
 
-Refactor search endpoint logic to use category as a filter instead of "keyword." (1 day) - 100% Complete
+2. Development Log & Stand-up Adjustments
+Note on Process Revision (May 12, 2026):
+Following internal review and professor feedback regarding customer approval cycles, the focus for User Stories #7 and #10 was adjusted.
 
-Implement start_date and salary as active query parameters in the SQL filter logic. (2 days) - 100% Complete
+Action Taken: Reverted naming conventions and logic to align with the original Stand-up #1 documentation to ensure data integrity and architectural consistency.
 
-Verify that the JSON response includes exactly: name, location, start date, and salary range. (1 day) - 100% Complete
+Outcome: The backend is now fully synchronized with the agreed-upon release requirements.
 
-User Story #7 - View Applicants
-As a recruiter, I want to view a list of applicants for a specific job, including their name, address, phone, and email, so I can contact them for interviews.
+3. Featured User Story: #8 (Profile Validation)
+Customer Story: As a job seeker, I want to create a personal profile including my phone, address, and skills so employers can evaluate me.
 
-Back-End Development Tasks
+Technical Implementation:
 
-Define relational SQL query to perform a JOIN between profiles and final_applications tables. (2 days) - 100% Complete
+Developed POST /api/profiles with server-side validation.
 
-Create GET endpoint /api/jobs/{job_id}/applicants to fetch associated candidate data. (3 days) - 100% Complete
+Implemented Regex (Regular Expression) checks for valid email formats and minimum 7-digit phone numbers.
 
-Implement ApplicantResponse Pydantic model to ensure clean data serialization. (1 day) - 100% Complete
+Integrated Pydantic models to ensure mandatory field compliance (Name, Email, Phone).
 
-Test endpoint with Postman to verify 200 OK status and correct data mapping. (1 day) - 100% Complete
+Acceptance Testing: * Verified 201 Created for valid data.
 
-User Story #10 - Secure Application Handshake
-As a system administrator, I want to ensure that applying for a job requires a valid API key and checks for data integrity, so that the database remains secure and consistent.
+Verified 400 Bad Request with descriptive error messages for invalid emails/phones.
 
-Back-End Development Tasks
+4. Technical Infrastructure
+Database: PostgreSQL (Hosted on Render).
 
-Create verify_api_key dependency to validate X-API-Key within the request headers. (2 days) - 100% Complete
+Aliasing Layer: Implemented a robust JSON mapping layer in the /api/jobs endpoint to ensure frontend compatibility across multiple naming conventions (e.g., jobCategory, category, job_title).
 
-Configure 422 Unprocessable Entity error for missing headers and 401 for invalid keys to meet documentation standards. (2 days) - 100% Complete
-
-Implement database integrity checks to verify job_id and user_email exist before insertion. (2 days) - 100% Complete
-
-Apply SQL UNIQUE constraints to prevent a single user from applying to the same job multiple times. (1 day) - 100% Complete
-
-Current Status & Issues
-Current Status: All backend endpoints for this iteration are functional and have been tested for both "Happy Path" (200 OK) and "Security/Error Path" (401/422).
-
-Issues Encountered:
-
-Port Visibility: Faced a 401 issue due to GitHub Codespaces port security; resolved by setting Port 8000 to "Public."
-
-Filter Mapping: Adjusted Story #9 filters from "keyword" to "category" based on professor feedback to ensure 100% rubric compliance.
-
-Validation: Manually triggered 422 errors for missing headers to satisfy acceptance criteria.
+Security: Integrated API Key authentication (x-api-key) for protected administrative routes.
