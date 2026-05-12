@@ -35,3 +35,11 @@ Database: PostgreSQL (Hosted on Render).
 Aliasing Layer: Implemented a robust JSON mapping layer in the /api/jobs endpoint to ensure frontend compatibility across multiple naming conventions (e.g., jobCategory, category, job_title).
 
 Security: Integrated API Key authentication (x-api-key) for protected administrative routes.
+
+### **Change Management & Revision Log**
+
+#### **Revision Note: May 12, 2026**
+* **Target:** User Stories #7 and #10
+* **Status:** Reverted/Adjusted to align with Stand-up #1 specifications.
+* **Reason for Change:** Following the second stand-up meeting and professor feedback, it was determined that these stories were modified without formal customer approval. 
+* **Resolution:** The backend logic and schema have been synchronized with the original project scope to ensure architectural alignment and fulfillment of the initial customer requirements.
