@@ -1,50 +1,45 @@
-# ITSE-2374 Spring 2026: APP_3 Backend
-**Lead Developer:** Chloe Potter
+Project README: Release 1 (Backend)
+Developer: Chloe Potter
 
-## Project Overview
-APP_3 is a full-stack web application designed to connect job seekers with potential employers. This repository contains the **Python FastAPI** backend logic, including database management, user authentication, and profile services.
+Role: Backend Developer
 
-## Tech Stack
-* **Language:** Python 3.x
-* **Framework:** FastAPI
-* **Database:** SQLite (SQLAlchemy ORM)
-* **Security:** Password hashing with Passlib (bcrypt)
-🌐 API Integration Guide
-The backend for this project is live on Render. Use the following base URL for all frontend requests:
-https://chloe-app3-backend.onrender.com
-📖 Interactive Documentation
-You can test JSON responses and view the full data schema in real-time at the link below:
-👉 Swagger / Interactive API Docs
-👤 User Registration (Oscar)
-Endpoint: POST /api/register
-Required Fields: username, password, email
-Integration Example (Fetch):
-javascript
-const registerUser = async (userData) => {
-  const response = await fetch('https://chloe-app3-backend.onrender.com', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(userData)
-  });
-  return response.json();
-};
-Use code with caution.
+1. Executive Summary
+This release focuses on the core infrastructure of the job platform, including a cloud-hosted PostgreSQL database, a FastAPI backend, and secure API endpoints.
 
-💼 Job Creation (Ryan)
-Endpoint: POST /api/jobs
-Model Sync: Ensure you use camelCase for all fields.
-Integration Example (Axios):
-javascript
-import axios from 'axios';
+2. Development Log & Stand-up Adjustments
+Note on Process Revision (May 12, 2026):
+Following internal review and professor feedback regarding customer approval cycles, the focus for User Stories #7 and #10 was adjusted.
 
-const createJob = async (jobData) => {
-  // Fields: title, salaryRange, jobType, description
-  const response = await axios.post('https://chloe-app3-backend.onrender.com', jobData);
-  return response.data;
-};
-Use code with caution.
+Action Taken: Reverted naming conventions and logic to align with the original Stand-up #1 documentation to ensure data integrity and architectural consistency.
 
-💡 Implementation Tips
-CORS: If you receive a "Cross-Origin" error in your browser console, please notify the backend lead so your frontend URL can be whitelisted.
-Headers: Always include 'Content-Type': 'application/json' for POST requests to ensure the server can parse your data.
-Success Status: Successful requests will return a 200 or 201 OK status code.
+Outcome: The backend is now fully synchronized with the agreed-upon release requirements.
+
+3. Featured User Story: #8 (Profile Validation)
+Customer Story: As a job seeker, I want to create a personal profile including my phone, address, and skills so employers can evaluate me.
+
+Technical Implementation:
+
+Developed POST /api/profiles with server-side validation.
+
+Implemented Regex (Regular Expression) checks for valid email formats and minimum 7-digit phone numbers.
+
+Integrated Pydantic models to ensure mandatory field compliance (Name, Email, Phone).
+
+Acceptance Testing: * Verified 201 Created for valid data.
+
+Verified 400 Bad Request with descriptive error messages for invalid emails/phones.
+
+4. Technical Infrastructure
+Database: PostgreSQL (Hosted on Render).
+
+Aliasing Layer: Implemented a robust JSON mapping layer in the /api/jobs endpoint to ensure frontend compatibility across multiple naming conventions (e.g., jobCategory, category, job_title).
+
+Security: Integrated API Key authentication (x-api-key) for protected administrative routes.
+
+### **Change Management & Revision Log**
+
+#### **Revision Note: May 12, 2026**
+* **Target:** User Stories #7 and #10
+* **Status:** Reverted/Adjusted to align with Stand-up #1 specifications.
+* **Reason for Change:** Following the second stand-up meeting and professor feedback, it was determined that these stories were modified without formal customer approval. 
+* **Resolution:** The backend logic and schema have been synchronized with the original project scope to ensure architectural alignment and fulfillment of the initial customer requirements.
